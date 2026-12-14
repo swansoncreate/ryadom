@@ -1,0 +1,14 @@
+node_modules
+dist
+.output
+.nitro
+.tanstack
+.git
+.github
+coverage
+*.log
+.DS_Store
+*.md
+
+.env
+.env.*
