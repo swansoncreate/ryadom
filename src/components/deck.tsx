@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import type { DeckCard } from "@/server/deck/deck";
 import type { DeckFilters } from "@/domain/filters";
 import { FiltersSheet } from "./filters-sheet";
+import { MatchScreen } from "./match-screen";
 
 type DeckState = {
   cards: DeckCard[];
@@ -21,6 +22,7 @@ export function Deck({ initial }: { initial: DeckState }) {
   const [dragging, setDragging] = useState(false);
   const [leaving, setLeaving] = useState<null | "pass" | "like">(null);
   const [error, setError] = useState<string | null>(null);
+  const [match, setMatch] = useState<{ id: string; name: string; photoUrl?: string } | null>(null);
   const [origin, setOrigin] = useState<number | null>(null);
   const card = cards[index];
 
@@ -56,11 +58,21 @@ export function Deck({ initial }: { initial: DeckState }) {
       headers: { "content-type": "application/json" },
       body: JSON.stringify({ characterId: card.id, direction }),
     });
-    const body = (await response.json().catch(() => null)) as { error?: string } | null;
+    const body = (await response.json().catch(() => null)) as {
+      error?: string;
+      matched?: boolean;
+      matchId?: string;
+    } | null;
     if (!response.ok) {
       setLeaving(null);
       setDragX(0);
       setError(body?.error ?? "Не удалось сохранить свайп.");
+      return;
+    }
+    if (body?.matched && body.matchId) {
+      setLeaving(null);
+      setDragX(0);
+      setMatch({ id: body.matchId, name: card.name, photoUrl: card.photos[0]?.url });
       return;
     }
     window.setTimeout(() => {
@@ -235,6 +247,18 @@ export function Deck({ initial }: { initial: DeckState }) {
           initial={state.filters}
           onClose={() => setFiltersOpen(false)}
           onApplied={() => void refresh()}
+        />
+      ) : null}
+      {match ? (
+        <MatchScreen
+          name={match.name}
+          photoUrl={match.photoUrl}
+          matchId={match.id}
+          onContinue={() => {
+            setMatch(null);
+            setIndex((value) => value + 1);
+            setPhoto(0);
+          }}
         />
       ) : null}
     </div>
