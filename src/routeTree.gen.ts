@@ -18,6 +18,7 @@ import { Route as ApiFiltersRouteImport } from './routes/api/filters'
 import { Route as ApiHealthRouteImport } from './routes/api/health'
 import { Route as ApiStyleRouteImport } from './routes/api/style'
 import { Route as ApiSwipesRouteImport } from './routes/api/swipes'
+import { Route as MessagesMatchIdRouteImport } from './routes/messages/$matchId'
 import { Route as SettingsStyleRouteImport } from './routes/settings/style'
 import { Route as ApiAuthLoginRouteImport } from './routes/api/auth/login'
 import { Route as ApiAuthLogoutRouteImport } from './routes/api/auth/logout'
@@ -74,6 +75,11 @@ const ApiSwipesRoute = ApiSwipesRouteImport.update({
   path: '/api/swipes',
   getParentRoute: () => rootRouteImport,
 } as any)
+const MessagesMatchIdRoute = MessagesMatchIdRouteImport.update({
+  id: '/$matchId',
+  path: '/$matchId',
+  getParentRoute: () => MessagesRoute,
+} as any)
 const SettingsStyleRoute = SettingsStyleRouteImport.update({
   id: '/settings/style',
   path: '/settings/style',
@@ -128,13 +134,14 @@ const ApiMediaPreviewsIdRoute = ApiMediaPreviewsIdRouteImport.update({
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/login': typeof LoginRoute
-  '/messages': typeof MessagesRoute
+  '/messages': typeof MessagesRouteWithChildren
   '/profile': typeof ProfileRoute
   '/api/deck': typeof ApiDeckRoute
   '/api/filters': typeof ApiFiltersRoute
   '/api/health': typeof ApiHealthRoute
   '/api/style': typeof ApiStyleRouteWithChildren
   '/api/swipes': typeof ApiSwipesRoute
+  '/messages/$matchId': typeof MessagesMatchIdRoute
   '/settings/style': typeof SettingsStyleRoute
   '/api/auth/login': typeof ApiAuthLoginRoute
   '/api/auth/logout': typeof ApiAuthLogoutRoute
@@ -149,13 +156,14 @@ export interface FileRoutesByFullPath {
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/login': typeof LoginRoute
-  '/messages': typeof MessagesRoute
+  '/messages': typeof MessagesRouteWithChildren
   '/profile': typeof ProfileRoute
   '/api/deck': typeof ApiDeckRoute
   '/api/filters': typeof ApiFiltersRoute
   '/api/health': typeof ApiHealthRoute
   '/api/style': typeof ApiStyleRouteWithChildren
   '/api/swipes': typeof ApiSwipesRoute
+  '/messages/$matchId': typeof MessagesMatchIdRoute
   '/settings/style': typeof SettingsStyleRoute
   '/api/auth/login': typeof ApiAuthLoginRoute
   '/api/auth/logout': typeof ApiAuthLogoutRoute
@@ -171,13 +179,14 @@ export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/login': typeof LoginRoute
-  '/messages': typeof MessagesRoute
+  '/messages': typeof MessagesRouteWithChildren
   '/profile': typeof ProfileRoute
   '/api/deck': typeof ApiDeckRoute
   '/api/filters': typeof ApiFiltersRoute
   '/api/health': typeof ApiHealthRoute
   '/api/style': typeof ApiStyleRouteWithChildren
   '/api/swipes': typeof ApiSwipesRoute
+  '/messages/$matchId': typeof MessagesMatchIdRoute
   '/settings/style': typeof SettingsStyleRoute
   '/api/auth/login': typeof ApiAuthLoginRoute
   '/api/auth/logout': typeof ApiAuthLogoutRoute
@@ -201,6 +210,7 @@ export interface FileRouteTypes {
     | '/api/health'
     | '/api/style'
     | '/api/swipes'
+    | '/messages/$matchId'
     | '/settings/style'
     | '/api/auth/login'
     | '/api/auth/logout'
@@ -222,6 +232,7 @@ export interface FileRouteTypes {
     | '/api/health'
     | '/api/style'
     | '/api/swipes'
+    | '/messages/$matchId'
     | '/settings/style'
     | '/api/auth/login'
     | '/api/auth/logout'
@@ -243,6 +254,7 @@ export interface FileRouteTypes {
     | '/api/health'
     | '/api/style'
     | '/api/swipes'
+    | '/messages/$matchId'
     | '/settings/style'
     | '/api/auth/login'
     | '/api/auth/logout'
@@ -258,7 +270,7 @@ export interface FileRouteTypes {
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   LoginRoute: typeof LoginRoute
-  MessagesRoute: typeof MessagesRoute
+  MessagesRoute: typeof MessagesRouteWithChildren
   ProfileRoute: typeof ProfileRoute
   ApiDeckRoute: typeof ApiDeckRoute
   ApiFiltersRoute: typeof ApiFiltersRoute
@@ -339,6 +351,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiSwipesRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/messages/$matchId': {
+      id: '/messages/$matchId'
+      path: '/$matchId'
+      fullPath: '/messages/$matchId'
+      preLoaderRoute: typeof MessagesMatchIdRouteImport
+      parentRoute: typeof MessagesRoute
+    }
     '/settings/style': {
       id: '/settings/style'
       path: '/settings/style'
@@ -412,6 +431,18 @@ declare module '@tanstack/react-router' {
   }
 }
 
+interface MessagesRouteChildren {
+  MessagesMatchIdRoute: typeof MessagesMatchIdRoute
+}
+
+const MessagesRouteChildren: MessagesRouteChildren = {
+  MessagesMatchIdRoute: MessagesMatchIdRoute,
+}
+
+const MessagesRouteWithChildren = MessagesRoute._addFileChildren(
+  MessagesRouteChildren,
+)
+
 interface ApiStyleRouteChildren {
   ApiStyleActivateRoute: typeof ApiStyleActivateRoute
   ApiStylePreviewRoute: typeof ApiStylePreviewRoute
@@ -431,7 +462,7 @@ const ApiStyleRouteWithChildren = ApiStyleRoute._addFileChildren(
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   LoginRoute: LoginRoute,
-  MessagesRoute: MessagesRoute,
+  MessagesRoute: MessagesRouteWithChildren,
   ProfileRoute: ProfileRoute,
   ApiDeckRoute: ApiDeckRoute,
   ApiFiltersRoute: ApiFiltersRoute,

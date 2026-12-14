@@ -1,11 +1,20 @@
 import { and, asc, desc, eq, inArray, sql, type SQL } from "drizzle-orm";
 import { getDb } from "../../db/client";
-import { characterPhotos, characters, generationJobs, swipes, userFilters } from "../../db/schema";
+import {
+  characterPhotos,
+  characters,
+  generationJobs,
+  matches,
+  swipes,
+  userFilters,
+  userProfiles,
+} from "../../db/schema";
 import { CITIES, INTERESTS, labelOf, type SwipeDirection } from "../../domain/attributes";
 import { filterKey, normalizeFilters, type DeckFilters } from "../../domain/filters";
 import { SINGLE_USER_ID } from "../../domain/user";
 import { AppError } from "../errors";
 import { enqueueJob } from "../jobs/store";
+import { characterLikesBack } from "../matches/decide";
 
 export type DeckCard = {
   id: string;
@@ -168,9 +177,47 @@ export async function recordSwipe(
     .limit(1);
   if (!character || character.status !== "ready")
     throw new AppError("Анкета недоступна.", { status: 404 });
-  await getDb()
-    .insert(swipes)
-    .values({ userId, characterId: input.characterId, direction: input.direction })
-    .onConflictDoNothing();
-  return { ok: true as const, matched: false };
+  const [existing] = await getDb()
+    .select({ id: swipes.id })
+    .from(swipes)
+    .where(and(eq(swipes.userId, userId), eq(swipes.characterId, input.characterId)))
+    .limit(1);
+  if (existing) return { ok: true as const, matched: false };
+
+  let liked = false;
+  if (input.direction === "like") {
+    const [full] = await getDb()
+      .select()
+      .from(characters)
+      .where(eq(characters.id, input.characterId))
+      .limit(1);
+    const [profile] = await getDb()
+      .select()
+      .from(userProfiles)
+      .where(eq(userProfiles.userId, userId))
+      .limit(1);
+    if (!full) throw new AppError("Анкета недоступна.", { status: 404 });
+    liked = await characterLikesBack({
+      name: full.name,
+      interests: full.interests,
+      persona: full.persona,
+      userName: profile?.displayName || "Илья",
+      userBio: profile?.bio || "",
+      userInterests: profile?.interests ?? [],
+    });
+  }
+
+  let matchId: string | undefined;
+  await getDb().transaction(async (tx) => {
+    await tx
+      .insert(swipes)
+      .values({ userId, characterId: input.characterId, direction: input.direction });
+    if (!liked) return;
+    const [created] = await tx
+      .insert(matches)
+      .values({ userId, characterId: input.characterId })
+      .returning({ id: matches.id });
+    matchId = created?.id;
+  });
+  return { ok: true as const, matched: Boolean(matchId), matchId };
 }
