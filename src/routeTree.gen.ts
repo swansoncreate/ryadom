@@ -12,9 +12,16 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as LoginRouteImport } from './routes/login'
 import { Route as ApiHealthRouteImport } from './routes/api/health'
+import { Route as ApiStyleRouteImport } from './routes/api/style'
+import { Route as SettingsStyleRouteImport } from './routes/settings/style'
 import { Route as ApiAuthLoginRouteImport } from './routes/api/auth/login'
 import { Route as ApiAuthLogoutRouteImport } from './routes/api/auth/logout'
 import { Route as ApiAuthSessionRouteImport } from './routes/api/auth/session'
+import { Route as ApiJobsIdRouteImport } from './routes/api/jobs/$id'
+import { Route as ApiStyleActivateRouteImport } from './routes/api/style/activate'
+import { Route as ApiStylePreviewRouteImport } from './routes/api/style/preview'
+import { Route as ApiStyleResetRouteImport } from './routes/api/style/reset'
+import { Route as ApiMediaPreviewsIdRouteImport } from './routes/api/media/previews/$id'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -29,6 +36,16 @@ const LoginRoute = LoginRouteImport.update({
 const ApiHealthRoute = ApiHealthRouteImport.update({
   id: '/api/health',
   path: '/api/health',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiStyleRoute = ApiStyleRouteImport.update({
+  id: '/api/style',
+  path: '/api/style',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SettingsStyleRoute = SettingsStyleRouteImport.update({
+  id: '/settings/style',
+  path: '/settings/style',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ApiAuthLoginRoute = ApiAuthLoginRouteImport.update({
@@ -46,31 +63,77 @@ const ApiAuthSessionRoute = ApiAuthSessionRouteImport.update({
   path: '/api/auth/session',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiJobsIdRoute = ApiJobsIdRouteImport.update({
+  id: '/api/jobs/$id',
+  path: '/api/jobs/$id',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiStyleActivateRoute = ApiStyleActivateRouteImport.update({
+  id: '/activate',
+  path: '/activate',
+  getParentRoute: () => ApiStyleRoute,
+} as any)
+const ApiStylePreviewRoute = ApiStylePreviewRouteImport.update({
+  id: '/preview',
+  path: '/preview',
+  getParentRoute: () => ApiStyleRoute,
+} as any)
+const ApiStyleResetRoute = ApiStyleResetRouteImport.update({
+  id: '/reset',
+  path: '/reset',
+  getParentRoute: () => ApiStyleRoute,
+} as any)
+const ApiMediaPreviewsIdRoute = ApiMediaPreviewsIdRouteImport.update({
+  id: '/api/media/previews/$id',
+  path: '/api/media/previews/$id',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/login': typeof LoginRoute
   '/api/health': typeof ApiHealthRoute
+  '/api/style': typeof ApiStyleRouteWithChildren
+  '/settings/style': typeof SettingsStyleRoute
   '/api/auth/login': typeof ApiAuthLoginRoute
   '/api/auth/logout': typeof ApiAuthLogoutRoute
   '/api/auth/session': typeof ApiAuthSessionRoute
+  '/api/jobs/$id': typeof ApiJobsIdRoute
+  '/api/style/activate': typeof ApiStyleActivateRoute
+  '/api/style/preview': typeof ApiStylePreviewRoute
+  '/api/style/reset': typeof ApiStyleResetRoute
+  '/api/media/previews/$id': typeof ApiMediaPreviewsIdRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/login': typeof LoginRoute
   '/api/health': typeof ApiHealthRoute
+  '/api/style': typeof ApiStyleRouteWithChildren
+  '/settings/style': typeof SettingsStyleRoute
   '/api/auth/login': typeof ApiAuthLoginRoute
   '/api/auth/logout': typeof ApiAuthLogoutRoute
   '/api/auth/session': typeof ApiAuthSessionRoute
+  '/api/jobs/$id': typeof ApiJobsIdRoute
+  '/api/style/activate': typeof ApiStyleActivateRoute
+  '/api/style/preview': typeof ApiStylePreviewRoute
+  '/api/style/reset': typeof ApiStyleResetRoute
+  '/api/media/previews/$id': typeof ApiMediaPreviewsIdRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/login': typeof LoginRoute
   '/api/health': typeof ApiHealthRoute
+  '/api/style': typeof ApiStyleRouteWithChildren
+  '/settings/style': typeof SettingsStyleRoute
   '/api/auth/login': typeof ApiAuthLoginRoute
   '/api/auth/logout': typeof ApiAuthLogoutRoute
   '/api/auth/session': typeof ApiAuthSessionRoute
+  '/api/jobs/$id': typeof ApiJobsIdRoute
+  '/api/style/activate': typeof ApiStyleActivateRoute
+  '/api/style/preview': typeof ApiStylePreviewRoute
+  '/api/style/reset': typeof ApiStyleResetRoute
+  '/api/media/previews/$id': typeof ApiMediaPreviewsIdRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -78,34 +141,59 @@ export interface FileRouteTypes {
     | '/'
     | '/login'
     | '/api/health'
+    | '/api/style'
+    | '/settings/style'
     | '/api/auth/login'
     | '/api/auth/logout'
     | '/api/auth/session'
+    | '/api/jobs/$id'
+    | '/api/style/activate'
+    | '/api/style/preview'
+    | '/api/style/reset'
+    | '/api/media/previews/$id'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
     | '/login'
     | '/api/health'
+    | '/api/style'
+    | '/settings/style'
     | '/api/auth/login'
     | '/api/auth/logout'
     | '/api/auth/session'
+    | '/api/jobs/$id'
+    | '/api/style/activate'
+    | '/api/style/preview'
+    | '/api/style/reset'
+    | '/api/media/previews/$id'
   id:
     | '__root__'
     | '/'
     | '/login'
     | '/api/health'
+    | '/api/style'
+    | '/settings/style'
     | '/api/auth/login'
     | '/api/auth/logout'
     | '/api/auth/session'
+    | '/api/jobs/$id'
+    | '/api/style/activate'
+    | '/api/style/preview'
+    | '/api/style/reset'
+    | '/api/media/previews/$id'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   LoginRoute: typeof LoginRoute
   ApiHealthRoute: typeof ApiHealthRoute
+  ApiStyleRoute: typeof ApiStyleRouteWithChildren
+  SettingsStyleRoute: typeof SettingsStyleRoute
   ApiAuthLoginRoute: typeof ApiAuthLoginRoute
   ApiAuthLogoutRoute: typeof ApiAuthLogoutRoute
   ApiAuthSessionRoute: typeof ApiAuthSessionRoute
+  ApiJobsIdRoute: typeof ApiJobsIdRoute
+  ApiMediaPreviewsIdRoute: typeof ApiMediaPreviewsIdRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -131,6 +219,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiHealthRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/style': {
+      id: '/api/style'
+      path: '/api/style'
+      fullPath: '/api/style'
+      preLoaderRoute: typeof ApiStyleRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/settings/style': {
+      id: '/settings/style'
+      path: '/settings/style'
+      fullPath: '/settings/style'
+      preLoaderRoute: typeof SettingsStyleRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/auth/login': {
       id: '/api/auth/login'
       path: '/api/auth/login'
@@ -152,16 +254,71 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiAuthSessionRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/jobs/$id': {
+      id: '/api/jobs/$id'
+      path: '/api/jobs/$id'
+      fullPath: '/api/jobs/$id'
+      preLoaderRoute: typeof ApiJobsIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/style/activate': {
+      id: '/api/style/activate'
+      path: '/activate'
+      fullPath: '/api/style/activate'
+      preLoaderRoute: typeof ApiStyleActivateRouteImport
+      parentRoute: typeof ApiStyleRoute
+    }
+    '/api/style/preview': {
+      id: '/api/style/preview'
+      path: '/preview'
+      fullPath: '/api/style/preview'
+      preLoaderRoute: typeof ApiStylePreviewRouteImport
+      parentRoute: typeof ApiStyleRoute
+    }
+    '/api/style/reset': {
+      id: '/api/style/reset'
+      path: '/reset'
+      fullPath: '/api/style/reset'
+      preLoaderRoute: typeof ApiStyleResetRouteImport
+      parentRoute: typeof ApiStyleRoute
+    }
+    '/api/media/previews/$id': {
+      id: '/api/media/previews/$id'
+      path: '/api/media/previews/$id'
+      fullPath: '/api/media/previews/$id'
+      preLoaderRoute: typeof ApiMediaPreviewsIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
+
+interface ApiStyleRouteChildren {
+  ApiStyleActivateRoute: typeof ApiStyleActivateRoute
+  ApiStylePreviewRoute: typeof ApiStylePreviewRoute
+  ApiStyleResetRoute: typeof ApiStyleResetRoute
+}
+
+const ApiStyleRouteChildren: ApiStyleRouteChildren = {
+  ApiStyleActivateRoute: ApiStyleActivateRoute,
+  ApiStylePreviewRoute: ApiStylePreviewRoute,
+  ApiStyleResetRoute: ApiStyleResetRoute,
+}
+
+const ApiStyleRouteWithChildren = ApiStyleRoute._addFileChildren(
+  ApiStyleRouteChildren,
+)
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   LoginRoute: LoginRoute,
   ApiHealthRoute: ApiHealthRoute,
+  ApiStyleRoute: ApiStyleRouteWithChildren,
+  SettingsStyleRoute: SettingsStyleRoute,
   ApiAuthLoginRoute: ApiAuthLoginRoute,
   ApiAuthLogoutRoute: ApiAuthLogoutRoute,
   ApiAuthSessionRoute: ApiAuthSessionRoute,
+  ApiJobsIdRoute: ApiJobsIdRoute,
+  ApiMediaPreviewsIdRoute: ApiMediaPreviewsIdRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
