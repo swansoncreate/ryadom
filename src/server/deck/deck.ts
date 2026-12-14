@@ -1,9 +1,8 @@
-import { and, asc, desc, eq, inArray, sql, type SQL } from "drizzle-orm";
+import { and, asc, eq, inArray, sql, type SQL } from "drizzle-orm";
 import { getDb } from "../../db/client";
 import {
   characterPhotos,
   characters,
-  generationJobs,
   matches,
   swipes,
   userFilters,
@@ -14,6 +13,7 @@ import { filterKey, normalizeFilters, type DeckFilters } from "../../domain/filt
 import { SINGLE_USER_ID } from "../../domain/user";
 import { AppError } from "../errors";
 import { enqueueJob } from "../jobs/store";
+import { fatalBlocker, generationActive } from "../generation/stop";
 import { enqueueFirstMessage } from "../chat/reply";
 import { characterLikesBack } from "../matches/decide";
 
@@ -34,25 +34,27 @@ export async function loadDeck(userId = SINGLE_USER_ID): Promise<DeckCard[]> {
   return cardsFor(userId, filters);
 }
 
-export async function deckState(userId = SINGLE_USER_ID) {
+export async function deckState(userId = SINGLE_USER_ID, options?: { retry?: boolean }) {
   const filters = await readFilters(userId);
   const total = await countMatching(userId, filters);
-  if (total < LOW_DECK) await enqueueBatch(filters);
-  const key = filterKey(filters);
-  const [latest] = await getDb()
-    .select({ status: generationJobs.status, error: generationJobs.error })
-    .from(generationJobs)
-    .where(and(eq(generationJobs.kind, "batch"), eq(generationJobs.filterKey, key)))
-    .orderBy(desc(generationJobs.createdAt))
-    .limit(1);
-  const generating = latest?.status === "queued" || latest?.status === "running";
+  const busy = await generationActive();
+  const blocked = busy ? null : await fatalBlocker();
+  if (total < LOW_DECK && !busy && (options?.retry || !blocked)) await enqueueBatch(filters);
+  const generating = await generationActive();
+  const cards = await cardsFor(userId, filters);
+  const failure = generating ? null : await fatalBlocker();
   return {
-    cards: await cardsFor(userId, filters),
+    cards,
     total,
     filters,
     generating,
-    error: !generating && total === 0 && latest?.status === "failed" ? latest.error : null,
+    error: !generating && cards.length === 0 ? failure : null,
   };
+}
+
+/** The owner asked to try again after a credits, auth, or model failure. */
+export async function retryDeck(userId = SINGLE_USER_ID) {
+  return deckState(userId, { retry: true });
 }
 
 export async function saveFilters(input: unknown, userId = SINGLE_USER_ID) {

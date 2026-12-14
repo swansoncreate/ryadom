@@ -119,9 +119,16 @@ export async function failJob(job: JobRecord, error: unknown): Promise<void> {
       .where(eq(generationJobs.id, job.id));
     return;
   }
+  const errorKind = isAppError(error) ? error.kind : null;
   await getDb()
     .update(generationJobs)
-    .set({ status: "failed", error: message, finishedAt: new Date(), lockedAt: null })
+    .set({
+      status: "failed",
+      error: message,
+      errorKind,
+      finishedAt: new Date(),
+      lockedAt: null,
+    })
     .where(eq(generationJobs.id, job.id));
 }
 

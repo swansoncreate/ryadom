@@ -1,5 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { classifyUpstream, isModelRefusal, redactSecrets, upstreamMessage } from "./errors";
+import {
+  classifyUpstream,
+  isModelRefusal,
+  redactSecrets,
+  upstreamError,
+  upstreamMessage,
+} from "./errors";
 
 describe("xAI errors", () => {
   it("redacts keys and classifies auth, credits, and moderation", () => {
@@ -21,6 +27,20 @@ describe("xAI errors", () => {
     );
     expect(message).toContain("xAI 401");
     expect(message).not.toMatch(/sk-/);
+  });
+
+  it("treats a 403 spending-limit denial as a non-retryable credit error", () => {
+    const body = {
+      code: "permission-denied",
+      error: "Your team has used all available credits or reached its monthly spending limit",
+    };
+    const failure = classifyUpstream(403, body);
+    expect(failure.kind).toBe("credits");
+    const error = upstreamError("чат", 403, body);
+    expect(error.kind).toBe("credits");
+    expect(error.retryable).toBe(false);
+    expect(error.message).toMatch(/кредит/);
+    expect(error.message).toContain("xAI 403");
   });
 
   it("recognises a model refusal", () => {
