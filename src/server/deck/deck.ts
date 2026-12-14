@@ -1,4 +1,4 @@
-import { and, asc, eq, inArray, sql, type SQL } from "drizzle-orm";
+import { and, arrayOverlaps, asc, eq, inArray, sql, type SQL } from "drizzle-orm";
 import { getDb } from "../../db/client";
 import {
   characterPhotos,
@@ -35,21 +35,33 @@ export async function loadDeck(userId = SINGLE_USER_ID): Promise<DeckCard[]> {
 }
 
 export async function deckState(userId = SINGLE_USER_ID, options?: { retry?: boolean }) {
-  const filters = await readFilters(userId);
-  const total = await countMatching(userId, filters);
-  const busy = await generationActive();
-  const blocked = busy ? null : await fatalBlocker();
-  if (total < LOW_DECK && !busy && (options?.retry || !blocked)) await enqueueBatch(filters);
-  const generating = await generationActive();
-  const cards = await cardsFor(userId, filters);
-  const failure = generating ? null : await fatalBlocker();
-  return {
-    cards,
-    total,
-    filters,
-    generating,
-    error: !generating && cards.length === 0 ? failure : null,
-  };
+  let filters: DeckFilters = {};
+  try {
+    filters = await readFilters(userId);
+    const total = await countMatching(userId, filters);
+    const busy = await generationActive();
+    const blocked = busy ? null : await fatalBlocker();
+    if (total < LOW_DECK && !busy && (options?.retry || !blocked)) await enqueueBatch(filters);
+    const generating = await generationActive();
+    const cards = await cardsFor(userId, filters);
+    const failure = generating ? null : await fatalBlocker();
+    return {
+      cards,
+      total,
+      filters,
+      generating,
+      error: !generating && cards.length === 0 ? failure : null,
+    };
+  } catch (error) {
+    console.error(error);
+    return {
+      cards: [],
+      total: 0,
+      filters,
+      generating: false,
+      error: "Не удалось загрузить колоду.",
+    };
+  }
 }
 
 /** The owner asked to try again after a credits, auth, or model failure. */
@@ -153,19 +165,19 @@ function matchWhere(userId: string, filters: DeckFilters) {
     parts.push(
       sql`${characters.heightCm} between ${filters.heightCm.min} and ${filters.heightCm.max}`,
     );
-  const lists: [SQL, string[] | undefined][] = [
-    [sql`${characters.bodyType}`, filters.bodyType],
-    [sql`${characters.hairColor}`, filters.hairColor],
-    [sql`${characters.hairLength}`, filters.hairLength],
-    [sql`${characters.eyeColor}`, filters.eyeColor],
-    [sql`${characters.look}`, filters.look],
-    [sql`${characters.clothingStyle}`, filters.clothingStyle],
-    [sql`${characters.city}`, filters.city],
-  ];
+  const lists = [
+    [characters.bodyType, filters.bodyType],
+    [characters.hairColor, filters.hairColor],
+    [characters.hairLength, filters.hairLength],
+    [characters.eyeColor, filters.eyeColor],
+    [characters.look, filters.look],
+    [characters.clothingStyle, filters.clothingStyle],
+    [characters.city, filters.city],
+  ] as const;
   for (const [column, values] of lists) {
-    if (values?.length) parts.push(sql`${column} = any(${values})`);
+    if (values?.length) parts.push(inArray(column, values));
   }
-  if (filters.interests?.length) parts.push(sql`${characters.interests} && ${filters.interests}`);
+  if (filters.interests?.length) parts.push(arrayOverlaps(characters.interests, filters.interests));
   return and(...parts);
 }
 
