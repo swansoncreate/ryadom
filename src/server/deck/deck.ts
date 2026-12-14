@@ -1,9 +1,11 @@
-import { and, asc, eq, inArray, sql } from "drizzle-orm";
+import { and, asc, desc, eq, inArray, sql, type SQL } from "drizzle-orm";
 import { getDb } from "../../db/client";
-import { characterPhotos, characters, swipes } from "../../db/schema";
+import { characterPhotos, characters, generationJobs, swipes, userFilters } from "../../db/schema";
 import { CITIES, INTERESTS, labelOf, type SwipeDirection } from "../../domain/attributes";
+import { filterKey, normalizeFilters, type DeckFilters } from "../../domain/filters";
 import { SINGLE_USER_ID } from "../../domain/user";
 import { AppError } from "../errors";
+import { enqueueJob } from "../jobs/store";
 
 export type DeckCard = {
   id: string;
@@ -11,20 +13,56 @@ export type DeckCard = {
   age: number;
   city: string;
   job: string;
-  interests: { code: string; label: string }[];
+  interests: { code: string; label: string; shared: boolean }[];
   photos: { id: string; url: string }[];
 };
 
+const LOW_DECK = 10;
+
 export async function loadDeck(userId = SINGLE_USER_ID): Promise<DeckCard[]> {
+  const filters = await readFilters(userId);
+  return cardsFor(userId, filters);
+}
+
+export async function deckState(userId = SINGLE_USER_ID) {
+  const filters = await readFilters(userId);
+  const total = await countMatching(userId, filters);
+  if (total < LOW_DECK) await enqueueBatch(filters);
+  const key = filterKey(filters);
+  const [latest] = await getDb()
+    .select({ status: generationJobs.status, error: generationJobs.error })
+    .from(generationJobs)
+    .where(and(eq(generationJobs.kind, "batch"), eq(generationJobs.filterKey, key)))
+    .orderBy(desc(generationJobs.createdAt))
+    .limit(1);
+  const generating = latest?.status === "queued" || latest?.status === "running";
+  return {
+    cards: await cardsFor(userId, filters),
+    total,
+    filters,
+    generating,
+    error: !generating && total === 0 && latest?.status === "failed" ? latest.error : null,
+  };
+}
+
+export async function saveFilters(input: unknown, userId = SINGLE_USER_ID) {
+  const filters = normalizeFilters(input);
+  await getDb()
+    .insert(userFilters)
+    .values({ userId, filters, filterKey: filterKey(filters), updatedAt: new Date() })
+    .onConflictDoUpdate({
+      target: userFilters.userId,
+      set: { filters, filterKey: filterKey(filters), updatedAt: new Date() },
+    });
+  const state = await deckState(userId);
+  return { filters: state.filters, total: state.total };
+}
+
+async function cardsFor(userId: string, filters: DeckFilters): Promise<DeckCard[]> {
   const rows = await getDb()
     .select()
     .from(characters)
-    .where(
-      and(
-        eq(characters.status, "ready"),
-        sql`not exists (select 1 from ${swipes} where ${swipes.userId} = ${userId} and ${swipes.characterId} = ${characters.id})`,
-      ),
-    )
+    .where(matchWhere(userId, filters))
     .orderBy(asc(characters.createdAt))
     .limit(20);
   if (rows.length === 0) return [];
@@ -57,9 +95,66 @@ export async function loadDeck(userId = SINGLE_USER_ID): Promise<DeckCard[]> {
     age: row.age,
     city: labelOf(CITIES, row.city),
     job: row.job,
-    interests: row.interests.map((code) => ({ code, label: labelOf(INTERESTS, code) })),
+    interests: row.interests.map((code) => ({
+      code,
+      label: labelOf(INTERESTS, code),
+      shared: filters.interests?.includes(code) ?? false,
+    })),
     photos: byCharacter.get(row.id) ?? [],
   }));
+}
+
+async function readFilters(userId: string): Promise<DeckFilters> {
+  const [row] = await getDb()
+    .select({ filters: userFilters.filters })
+    .from(userFilters)
+    .where(eq(userFilters.userId, userId))
+    .limit(1);
+  return normalizeFilters(row?.filters ?? {});
+}
+
+async function countMatching(userId: string, filters: DeckFilters): Promise<number> {
+  const [row] = await getDb()
+    .select({ total: sql<number>`count(*)::int` })
+    .from(characters)
+    .where(matchWhere(userId, filters));
+  return row?.total ?? 0;
+}
+
+async function enqueueBatch(filters: DeckFilters) {
+  await enqueueJob({
+    kind: "batch",
+    filterKey: filterKey(filters),
+    payload: { count: 6, filters },
+    maxAttempts: 1,
+  });
+}
+
+function matchWhere(userId: string, filters: DeckFilters) {
+  const parts: SQL[] = [
+    eq(characters.status, "ready"),
+    sql`not exists (select 1 from ${swipes} where ${swipes.userId} = ${userId} and ${swipes.characterId} = ${characters.id})`,
+  ];
+  if (filters.age)
+    parts.push(sql`${characters.age} between ${filters.age.min} and ${filters.age.max}`);
+  if (filters.heightCm)
+    parts.push(
+      sql`${characters.heightCm} between ${filters.heightCm.min} and ${filters.heightCm.max}`,
+    );
+  const lists: [SQL, string[] | undefined][] = [
+    [sql`${characters.bodyType}`, filters.bodyType],
+    [sql`${characters.hairColor}`, filters.hairColor],
+    [sql`${characters.hairLength}`, filters.hairLength],
+    [sql`${characters.eyeColor}`, filters.eyeColor],
+    [sql`${characters.look}`, filters.look],
+    [sql`${characters.clothingStyle}`, filters.clothingStyle],
+    [sql`${characters.city}`, filters.city],
+  ];
+  for (const [column, values] of lists) {
+    if (values?.length) parts.push(sql`${column} = any(${values})`);
+  }
+  if (filters.interests?.length) parts.push(sql`${characters.interests} && ${filters.interests}`);
+  return and(...parts);
 }
 
 export async function recordSwipe(

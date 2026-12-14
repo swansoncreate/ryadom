@@ -14,10 +14,20 @@ export const Route = createFileRoute("/")({
 });
 
 function DeckPage() {
-  const cards = Route.useLoaderData();
+  const state = Route.useLoaderData();
   return (
     <AppShell active="deck">
-      <Deck initial={cards ?? []} />
+      <Deck
+        initial={
+          state ?? {
+            cards: [],
+            total: 0,
+            filters: {},
+            generating: false,
+            error: null,
+          }
+        }
+      />
     </AppShell>
   );
 }

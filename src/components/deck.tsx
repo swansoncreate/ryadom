@@ -1,8 +1,20 @@
 import { useEffect, useRef, useState } from "react";
 import type { DeckCard } from "@/server/deck/deck";
+import type { DeckFilters } from "@/domain/filters";
+import { FiltersSheet } from "./filters-sheet";
 
-export function Deck({ initial }: { initial: DeckCard[] }) {
-  const [cards, setCards] = useState(initial);
+type DeckState = {
+  cards: DeckCard[];
+  total: number;
+  filters: DeckFilters;
+  generating: boolean;
+  error: string | null;
+};
+
+export function Deck({ initial }: { initial: DeckState }) {
+  const [state, setState] = useState(initial);
+  const [filtersOpen, setFiltersOpen] = useState(false);
+  const cards = state.cards;
   const [index, setIndex] = useState(0);
   const [photo, setPhoto] = useState(0);
   const [dragX, setDragX] = useState(0);
@@ -24,6 +36,16 @@ export function Deck({ initial }: { initial: DeckCard[] }) {
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, []);
+
+  async function refresh() {
+    const response = await fetch("/api/deck");
+    if (!response.ok) return;
+    const body = (await response.json()) as DeckState;
+    setState(body);
+    setIndex(0);
+    setPhoto(0);
+    setFiltersOpen(false);
+  }
 
   async function swipe(direction: "pass" | "like") {
     if (!card || leaving) return;
@@ -49,29 +71,57 @@ export function Deck({ initial }: { initial: DeckCard[] }) {
     }, 220);
   }
 
+  useEffect(() => {
+    if (card || (state.error && !state.generating)) return;
+    const timer = window.setInterval(() => {
+      void fetch("/api/deck")
+        .then((response) => response.json())
+        .then((body: DeckState) => {
+          setState(body);
+          setIndex(0);
+        })
+        .catch(() => undefined);
+    }, 3000);
+    return () => window.clearInterval(timer);
+  }, [card, state.error, state.generating]);
+
   if (!card) {
     return (
-      <div className="flex min-h-[70dvh] items-center justify-center px-6 text-center">
-        <div>
-          <p className="text-lg font-semibold">Подбираем анкеты…</p>
-          <p className="mt-2 text-sm text-muted">
-            Новые анкеты появятся, когда генерация их подготовит.
+      <div className="mx-auto flex min-h-[70dvh] w-full max-w-md flex-col px-4 pt-4">
+        <DeckHeader onOpenFilters={() => setFiltersOpen(true)} />
+        <div className="flex flex-1 flex-col items-center justify-center px-4 text-center">
+          <p className="text-lg font-semibold">
+            {state.error ? "Не получилось подобрать анкеты" : "Подбираем анкеты…"}
           </p>
-          <button
-            type="button"
-            className="mt-5 h-11 rounded-control border border-line-strong bg-surface px-5 text-sm font-semibold"
-            onClick={() => {
-              void fetch("/api/deck")
-                .then((response) => response.json())
-                .then((body: { cards?: DeckCard[] }) => {
-                  setCards(body.cards ?? []);
-                  setIndex(0);
-                });
-            }}
-          >
-            Обновить
-          </button>
+          <p className="mt-2 text-sm text-muted">
+            {state.error ?? "Новые анкеты появятся, когда генерация их подготовит."}
+          </p>
+          {state.error ? (
+            <button
+              type="button"
+              className="mt-5 h-11 rounded-control bg-accent px-5 text-sm font-semibold text-on-accent"
+              onClick={() => {
+                void fetch("/api/filters", {
+                  method: "POST",
+                  headers: { "content-type": "application/json" },
+                  body: JSON.stringify({ filters: state.filters }),
+                })
+                  .then(() => fetch("/api/deck"))
+                  .then((response) => response.json())
+                  .then((body: DeckState) => setState(body));
+              }}
+            >
+              Повторить
+            </button>
+          ) : null}
         </div>
+        {filtersOpen ? (
+          <FiltersSheet
+            initial={state.filters}
+            onClose={() => setFiltersOpen(false)}
+            onApplied={() => void refresh()}
+          />
+        ) : null}
       </div>
     );
   }
@@ -81,9 +131,7 @@ export function Deck({ initial }: { initial: DeckCard[] }) {
 
   return (
     <div className="mx-auto flex w-full max-w-md flex-col px-4 pt-4">
-      <header className="mb-3 flex items-center justify-between">
-        <h1 className="text-[26px] font-semibold">Рядом</h1>
-      </header>
+      <DeckHeader onOpenFilters={() => setFiltersOpen(true)} />
       <article
         className="touch-none overflow-hidden rounded-card bg-surface shadow-card"
         style={{
@@ -149,7 +197,10 @@ export function Deck({ initial }: { initial: DeckCard[] }) {
           </p>
           <div className="mt-3 flex flex-wrap gap-2">
             {card.interests.map((interest) => (
-              <span key={interest.code} className="rounded-full bg-fill px-3 py-1 text-sm">
+              <span
+                key={interest.code}
+                className={`rounded-full px-3 py-1 text-sm ${interest.shared ? "bg-accent-tint text-accent-tint-fg" : "bg-fill"}`}
+              >
                 {interest.label}
               </span>
             ))}
@@ -179,7 +230,40 @@ export function Deck({ initial }: { initial: DeckCard[] }) {
           <HeartIcon />
         </button>
       </div>
+      {filtersOpen ? (
+        <FiltersSheet
+          initial={state.filters}
+          onClose={() => setFiltersOpen(false)}
+          onApplied={() => void refresh()}
+        />
+      ) : null}
     </div>
+  );
+}
+
+function DeckHeader({ onOpenFilters }: { onOpenFilters: () => void }) {
+  return (
+    <header className="mb-3 flex items-center justify-between">
+      <h1 className="text-[26px] font-semibold">Рядом</h1>
+      <button
+        type="button"
+        aria-label="Фильтры"
+        onClick={onOpenFilters}
+        className="flex h-11 w-11 items-center justify-center rounded-full text-fg"
+      >
+        <svg
+          width="22"
+          height="22"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="1.8"
+          aria-hidden="true"
+        >
+          <path d="M4 6h16M7 12h10M10 18h4" />
+        </svg>
+      </button>
+    </header>
   );
 }
 
