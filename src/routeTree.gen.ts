@@ -11,8 +11,12 @@
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as LoginRouteImport } from './routes/login'
+import { Route as MessagesRouteImport } from './routes/messages'
+import { Route as ProfileRouteImport } from './routes/profile'
+import { Route as ApiDeckRouteImport } from './routes/api/deck'
 import { Route as ApiHealthRouteImport } from './routes/api/health'
 import { Route as ApiStyleRouteImport } from './routes/api/style'
+import { Route as ApiSwipesRouteImport } from './routes/api/swipes'
 import { Route as SettingsStyleRouteImport } from './routes/settings/style'
 import { Route as ApiAuthLoginRouteImport } from './routes/api/auth/login'
 import { Route as ApiAuthLogoutRouteImport } from './routes/api/auth/logout'
@@ -21,6 +25,7 @@ import { Route as ApiJobsIdRouteImport } from './routes/api/jobs/$id'
 import { Route as ApiStyleActivateRouteImport } from './routes/api/style/activate'
 import { Route as ApiStylePreviewRouteImport } from './routes/api/style/preview'
 import { Route as ApiStyleResetRouteImport } from './routes/api/style/reset'
+import { Route as ApiMediaPhotosIdRouteImport } from './routes/api/media/photos/$id'
 import { Route as ApiMediaPreviewsIdRouteImport } from './routes/api/media/previews/$id'
 
 const IndexRoute = IndexRouteImport.update({
@@ -33,6 +38,21 @@ const LoginRoute = LoginRouteImport.update({
   path: '/login',
   getParentRoute: () => rootRouteImport,
 } as any)
+const MessagesRoute = MessagesRouteImport.update({
+  id: '/messages',
+  path: '/messages',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ProfileRoute = ProfileRouteImport.update({
+  id: '/profile',
+  path: '/profile',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiDeckRoute = ApiDeckRouteImport.update({
+  id: '/api/deck',
+  path: '/api/deck',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiHealthRoute = ApiHealthRouteImport.update({
   id: '/api/health',
   path: '/api/health',
@@ -41,6 +61,11 @@ const ApiHealthRoute = ApiHealthRouteImport.update({
 const ApiStyleRoute = ApiStyleRouteImport.update({
   id: '/api/style',
   path: '/api/style',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiSwipesRoute = ApiSwipesRouteImport.update({
+  id: '/api/swipes',
+  path: '/api/swipes',
   getParentRoute: () => rootRouteImport,
 } as any)
 const SettingsStyleRoute = SettingsStyleRouteImport.update({
@@ -83,6 +108,11 @@ const ApiStyleResetRoute = ApiStyleResetRouteImport.update({
   path: '/reset',
   getParentRoute: () => ApiStyleRoute,
 } as any)
+const ApiMediaPhotosIdRoute = ApiMediaPhotosIdRouteImport.update({
+  id: '/api/media/photos/$id',
+  path: '/api/media/photos/$id',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiMediaPreviewsIdRoute = ApiMediaPreviewsIdRouteImport.update({
   id: '/api/media/previews/$id',
   path: '/api/media/previews/$id',
@@ -92,8 +122,12 @@ const ApiMediaPreviewsIdRoute = ApiMediaPreviewsIdRouteImport.update({
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/login': typeof LoginRoute
+  '/messages': typeof MessagesRoute
+  '/profile': typeof ProfileRoute
+  '/api/deck': typeof ApiDeckRoute
   '/api/health': typeof ApiHealthRoute
   '/api/style': typeof ApiStyleRouteWithChildren
+  '/api/swipes': typeof ApiSwipesRoute
   '/settings/style': typeof SettingsStyleRoute
   '/api/auth/login': typeof ApiAuthLoginRoute
   '/api/auth/logout': typeof ApiAuthLogoutRoute
@@ -102,13 +136,18 @@ export interface FileRoutesByFullPath {
   '/api/style/activate': typeof ApiStyleActivateRoute
   '/api/style/preview': typeof ApiStylePreviewRoute
   '/api/style/reset': typeof ApiStyleResetRoute
+  '/api/media/photos/$id': typeof ApiMediaPhotosIdRoute
   '/api/media/previews/$id': typeof ApiMediaPreviewsIdRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/login': typeof LoginRoute
+  '/messages': typeof MessagesRoute
+  '/profile': typeof ProfileRoute
+  '/api/deck': typeof ApiDeckRoute
   '/api/health': typeof ApiHealthRoute
   '/api/style': typeof ApiStyleRouteWithChildren
+  '/api/swipes': typeof ApiSwipesRoute
   '/settings/style': typeof SettingsStyleRoute
   '/api/auth/login': typeof ApiAuthLoginRoute
   '/api/auth/logout': typeof ApiAuthLogoutRoute
@@ -117,14 +156,19 @@ export interface FileRoutesByTo {
   '/api/style/activate': typeof ApiStyleActivateRoute
   '/api/style/preview': typeof ApiStylePreviewRoute
   '/api/style/reset': typeof ApiStyleResetRoute
+  '/api/media/photos/$id': typeof ApiMediaPhotosIdRoute
   '/api/media/previews/$id': typeof ApiMediaPreviewsIdRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/login': typeof LoginRoute
+  '/messages': typeof MessagesRoute
+  '/profile': typeof ProfileRoute
+  '/api/deck': typeof ApiDeckRoute
   '/api/health': typeof ApiHealthRoute
   '/api/style': typeof ApiStyleRouteWithChildren
+  '/api/swipes': typeof ApiSwipesRoute
   '/settings/style': typeof SettingsStyleRoute
   '/api/auth/login': typeof ApiAuthLoginRoute
   '/api/auth/logout': typeof ApiAuthLogoutRoute
@@ -133,6 +177,7 @@ export interface FileRoutesById {
   '/api/style/activate': typeof ApiStyleActivateRoute
   '/api/style/preview': typeof ApiStylePreviewRoute
   '/api/style/reset': typeof ApiStyleResetRoute
+  '/api/media/photos/$id': typeof ApiMediaPhotosIdRoute
   '/api/media/previews/$id': typeof ApiMediaPreviewsIdRoute
 }
 export interface FileRouteTypes {
@@ -140,8 +185,12 @@ export interface FileRouteTypes {
   fullPaths:
     | '/'
     | '/login'
+    | '/messages'
+    | '/profile'
+    | '/api/deck'
     | '/api/health'
     | '/api/style'
+    | '/api/swipes'
     | '/settings/style'
     | '/api/auth/login'
     | '/api/auth/logout'
@@ -150,13 +199,18 @@ export interface FileRouteTypes {
     | '/api/style/activate'
     | '/api/style/preview'
     | '/api/style/reset'
+    | '/api/media/photos/$id'
     | '/api/media/previews/$id'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
     | '/login'
+    | '/messages'
+    | '/profile'
+    | '/api/deck'
     | '/api/health'
     | '/api/style'
+    | '/api/swipes'
     | '/settings/style'
     | '/api/auth/login'
     | '/api/auth/logout'
@@ -165,13 +219,18 @@ export interface FileRouteTypes {
     | '/api/style/activate'
     | '/api/style/preview'
     | '/api/style/reset'
+    | '/api/media/photos/$id'
     | '/api/media/previews/$id'
   id:
     | '__root__'
     | '/'
     | '/login'
+    | '/messages'
+    | '/profile'
+    | '/api/deck'
     | '/api/health'
     | '/api/style'
+    | '/api/swipes'
     | '/settings/style'
     | '/api/auth/login'
     | '/api/auth/logout'
@@ -180,19 +239,25 @@ export interface FileRouteTypes {
     | '/api/style/activate'
     | '/api/style/preview'
     | '/api/style/reset'
+    | '/api/media/photos/$id'
     | '/api/media/previews/$id'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   LoginRoute: typeof LoginRoute
+  MessagesRoute: typeof MessagesRoute
+  ProfileRoute: typeof ProfileRoute
+  ApiDeckRoute: typeof ApiDeckRoute
   ApiHealthRoute: typeof ApiHealthRoute
   ApiStyleRoute: typeof ApiStyleRouteWithChildren
+  ApiSwipesRoute: typeof ApiSwipesRoute
   SettingsStyleRoute: typeof SettingsStyleRoute
   ApiAuthLoginRoute: typeof ApiAuthLoginRoute
   ApiAuthLogoutRoute: typeof ApiAuthLogoutRoute
   ApiAuthSessionRoute: typeof ApiAuthSessionRoute
   ApiJobsIdRoute: typeof ApiJobsIdRoute
+  ApiMediaPhotosIdRoute: typeof ApiMediaPhotosIdRoute
   ApiMediaPreviewsIdRoute: typeof ApiMediaPreviewsIdRoute
 }
 
@@ -212,6 +277,27 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof LoginRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/messages': {
+      id: '/messages'
+      path: '/messages'
+      fullPath: '/messages'
+      preLoaderRoute: typeof MessagesRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/profile': {
+      id: '/profile'
+      path: '/profile'
+      fullPath: '/profile'
+      preLoaderRoute: typeof ProfileRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/deck': {
+      id: '/api/deck'
+      path: '/api/deck'
+      fullPath: '/api/deck'
+      preLoaderRoute: typeof ApiDeckRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/health': {
       id: '/api/health'
       path: '/api/health'
@@ -224,6 +310,13 @@ declare module '@tanstack/react-router' {
       path: '/api/style'
       fullPath: '/api/style'
       preLoaderRoute: typeof ApiStyleRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/swipes': {
+      id: '/api/swipes'
+      path: '/api/swipes'
+      fullPath: '/api/swipes'
+      preLoaderRoute: typeof ApiSwipesRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/settings/style': {
@@ -282,6 +375,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiStyleResetRouteImport
       parentRoute: typeof ApiStyleRoute
     }
+    '/api/media/photos/$id': {
+      id: '/api/media/photos/$id'
+      path: '/api/media/photos/$id'
+      fullPath: '/api/media/photos/$id'
+      preLoaderRoute: typeof ApiMediaPhotosIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/media/previews/$id': {
       id: '/api/media/previews/$id'
       path: '/api/media/previews/$id'
@@ -311,13 +411,18 @@ const ApiStyleRouteWithChildren = ApiStyleRoute._addFileChildren(
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   LoginRoute: LoginRoute,
+  MessagesRoute: MessagesRoute,
+  ProfileRoute: ProfileRoute,
+  ApiDeckRoute: ApiDeckRoute,
   ApiHealthRoute: ApiHealthRoute,
   ApiStyleRoute: ApiStyleRouteWithChildren,
+  ApiSwipesRoute: ApiSwipesRoute,
   SettingsStyleRoute: SettingsStyleRoute,
   ApiAuthLoginRoute: ApiAuthLoginRoute,
   ApiAuthLogoutRoute: ApiAuthLogoutRoute,
   ApiAuthSessionRoute: ApiAuthSessionRoute,
   ApiJobsIdRoute: ApiJobsIdRoute,
+  ApiMediaPhotosIdRoute: ApiMediaPhotosIdRoute,
   ApiMediaPreviewsIdRoute: ApiMediaPreviewsIdRoute,
 }
 export const routeTree = rootRouteImport
