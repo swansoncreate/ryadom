@@ -230,6 +230,7 @@ export const generationJobs = pgTable(
     lockedAt: timestamp("locked_at", { withTimezone: true }),
     runAfter: timestamp("run_after", { withTimezone: true }).notNull().defaultNow(),
     error: text("error"),
+    errorKind: text("error_kind"),
     createdAt: createdAt(),
     finishedAt: timestamp("finished_at", { withTimezone: true }),
   },

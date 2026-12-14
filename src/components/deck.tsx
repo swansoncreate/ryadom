@@ -113,7 +113,9 @@ export function Deck({ initial }: { initial: DeckState }) {
           <p className="text-lg font-semibold">
             {state.error ? "Не получилось подобрать анкеты" : "Подбираем анкеты…"}
           </p>
-          <p className="mt-2 text-sm text-muted">
+          <p
+            className={`mt-2 text-[15px] leading-relaxed ${state.error ? "text-fg" : "text-muted"}`}
+          >
             {state.error ?? "Новые анкеты появятся, когда генерация их подготовит."}
           </p>
           {state.error ? (
@@ -121,12 +123,7 @@ export function Deck({ initial }: { initial: DeckState }) {
               type="button"
               className="mt-5 h-11 rounded-control bg-accent px-5 text-sm font-semibold text-on-accent"
               onClick={() => {
-                void fetch("/api/filters", {
-                  method: "POST",
-                  headers: { "content-type": "application/json" },
-                  body: JSON.stringify({ filters: state.filters }),
-                })
-                  .then(() => fetch("/api/deck"))
+                void fetch("/api/deck", { method: "POST" })
                   .then((response) => response.json())
                   .then((body: DeckState) => setState(body));
               }}

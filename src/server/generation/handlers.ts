@@ -10,6 +10,7 @@ import { appearanceHash, sampleUnique, type SampledAttributes } from "../../doma
 import { AppError, isAppError } from "../errors";
 import { enqueueJob, type JobRecord } from "../jobs/store";
 import { registerJobHandler } from "../jobs/worker";
+import { abandonCharacter } from "./stop";
 import { readImage, saveImage } from "../media/store";
 import { activeStyle, validateStyleText } from "../style/style";
 import { getXaiClient } from "../xai/client";
@@ -131,7 +132,7 @@ async function runProfile(job: JobRecord) {
         : new AppError(error instanceof Error ? error.message : "Анкета не прошла проверку.", {
             retryable: true,
           });
-    if (terminal(wrapped, job)) await markCharacter(characterId, "failed");
+    if (terminal(wrapped, job)) await abandonCharacter(characterId);
     throw wrapped;
   }
 }
@@ -206,7 +207,7 @@ async function runPhoto(job: JobRecord) {
         .where(
           and(eq(characterPhotos.characterId, characterId), eq(characterPhotos.position, position)),
         );
-      if (position === 1) await markCharacter(characterId, "failed");
+      if (position === 1) await abandonCharacter(characterId);
     }
     throw error;
   }

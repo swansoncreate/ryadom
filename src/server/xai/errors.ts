@@ -111,8 +111,12 @@ export function upstreamMessage(
 }
 
 /** Auth, billing, and an unknown model will not succeed on a repeat of the same call. */
-export function isFatalUpstream(kind: UpstreamKind): boolean {
+export function isFatalKind(kind: string | null | undefined): boolean {
   return kind === "credits" || kind === "auth" || kind === "model" || kind === "config";
+}
+
+export function isFatalUpstream(kind: UpstreamKind): boolean {
+  return isFatalKind(kind);
 }
 
 export const MODEL_REFUSED = "Модель отказалась отвечать";

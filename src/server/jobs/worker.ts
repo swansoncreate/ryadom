@@ -1,4 +1,6 @@
-import { AppError } from "../errors";
+import { AppError, isAppError } from "../errors";
+import { stopQueuedGeneration } from "../generation/stop";
+import { isFatalKind } from "../xai/errors";
 import { claimNextJob, failJob, finishJob, recoverStaleJobs, type JobRecord } from "./store";
 
 export type JobHandler = (job: JobRecord) => Promise<void>;
@@ -56,6 +58,9 @@ async function runClaimed(job: JobRecord) {
     await finishJob(job.id);
   } catch (error) {
     await failJob(job, error);
+    if (isAppError(error) && !error.retryable && isFatalKind(error.kind)) {
+      await stopQueuedGeneration(error.message, error.kind);
+    }
   }
 }
 
