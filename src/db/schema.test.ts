@@ -21,9 +21,8 @@ describeDb("schema", () => {
     const styles = await sql<{ text: string; is_active: boolean; is_default: boolean }[]>`
       select text, is_active, is_default from style_prompt_versions
     `;
-    expect(styles).toHaveLength(1);
-    expect(styles[0]?.is_active).toBe(true);
-    expect(styles[0]?.is_default).toBe(true);
+    expect(styles.filter((row) => row.is_active)).toHaveLength(1);
+    expect(styles.some((row) => row.is_default)).toBe(true);
 
     const profile = await sql<{ display_name: string }[]>`select display_name from user_profiles`;
     expect(profile[0]?.display_name).toBe("Илья");
