@@ -14,6 +14,7 @@ import { filterKey, normalizeFilters, type DeckFilters } from "../../domain/filt
 import { SINGLE_USER_ID } from "../../domain/user";
 import { AppError } from "../errors";
 import { enqueueJob } from "../jobs/store";
+import { enqueueFirstMessage } from "../chat/reply";
 import { characterLikesBack } from "../matches/decide";
 
 export type DeckCard = {
@@ -219,5 +220,6 @@ export async function recordSwipe(
       .returning({ id: matches.id });
     matchId = created?.id;
   });
+  if (matchId) await enqueueFirstMessage(matchId);
   return { ok: true as const, matched: Boolean(matchId), matchId };
 }
