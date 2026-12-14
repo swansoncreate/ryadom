@@ -27,6 +27,7 @@ import { Route as ApiJobsIdRouteImport } from './routes/api/jobs/$id'
 import { Route as ApiStyleActivateRouteImport } from './routes/api/style/activate'
 import { Route as ApiStylePreviewRouteImport } from './routes/api/style/preview'
 import { Route as ApiStyleResetRouteImport } from './routes/api/style/reset'
+import { Route as ApiMatchesMatchIdMessagesRouteImport } from './routes/api/matches/$matchId/messages'
 import { Route as ApiMediaPhotosIdRouteImport } from './routes/api/media/photos/$id'
 import { Route as ApiMediaPreviewsIdRouteImport } from './routes/api/media/previews/$id'
 
@@ -120,6 +121,12 @@ const ApiStyleResetRoute = ApiStyleResetRouteImport.update({
   path: '/reset',
   getParentRoute: () => ApiStyleRoute,
 } as any)
+const ApiMatchesMatchIdMessagesRoute =
+  ApiMatchesMatchIdMessagesRouteImport.update({
+    id: '/api/matches/$matchId/messages',
+    path: '/api/matches/$matchId/messages',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 const ApiMediaPhotosIdRoute = ApiMediaPhotosIdRouteImport.update({
   id: '/api/media/photos/$id',
   path: '/api/media/photos/$id',
@@ -150,6 +157,7 @@ export interface FileRoutesByFullPath {
   '/api/style/activate': typeof ApiStyleActivateRoute
   '/api/style/preview': typeof ApiStylePreviewRoute
   '/api/style/reset': typeof ApiStyleResetRoute
+  '/api/matches/$matchId/messages': typeof ApiMatchesMatchIdMessagesRoute
   '/api/media/photos/$id': typeof ApiMediaPhotosIdRoute
   '/api/media/previews/$id': typeof ApiMediaPreviewsIdRoute
 }
@@ -172,6 +180,7 @@ export interface FileRoutesByTo {
   '/api/style/activate': typeof ApiStyleActivateRoute
   '/api/style/preview': typeof ApiStylePreviewRoute
   '/api/style/reset': typeof ApiStyleResetRoute
+  '/api/matches/$matchId/messages': typeof ApiMatchesMatchIdMessagesRoute
   '/api/media/photos/$id': typeof ApiMediaPhotosIdRoute
   '/api/media/previews/$id': typeof ApiMediaPreviewsIdRoute
 }
@@ -195,6 +204,7 @@ export interface FileRoutesById {
   '/api/style/activate': typeof ApiStyleActivateRoute
   '/api/style/preview': typeof ApiStylePreviewRoute
   '/api/style/reset': typeof ApiStyleResetRoute
+  '/api/matches/$matchId/messages': typeof ApiMatchesMatchIdMessagesRoute
   '/api/media/photos/$id': typeof ApiMediaPhotosIdRoute
   '/api/media/previews/$id': typeof ApiMediaPreviewsIdRoute
 }
@@ -219,6 +229,7 @@ export interface FileRouteTypes {
     | '/api/style/activate'
     | '/api/style/preview'
     | '/api/style/reset'
+    | '/api/matches/$matchId/messages'
     | '/api/media/photos/$id'
     | '/api/media/previews/$id'
   fileRoutesByTo: FileRoutesByTo
@@ -241,6 +252,7 @@ export interface FileRouteTypes {
     | '/api/style/activate'
     | '/api/style/preview'
     | '/api/style/reset'
+    | '/api/matches/$matchId/messages'
     | '/api/media/photos/$id'
     | '/api/media/previews/$id'
   id:
@@ -263,6 +275,7 @@ export interface FileRouteTypes {
     | '/api/style/activate'
     | '/api/style/preview'
     | '/api/style/reset'
+    | '/api/matches/$matchId/messages'
     | '/api/media/photos/$id'
     | '/api/media/previews/$id'
   fileRoutesById: FileRoutesById
@@ -282,6 +295,7 @@ export interface RootRouteChildren {
   ApiAuthLogoutRoute: typeof ApiAuthLogoutRoute
   ApiAuthSessionRoute: typeof ApiAuthSessionRoute
   ApiJobsIdRoute: typeof ApiJobsIdRoute
+  ApiMatchesMatchIdMessagesRoute: typeof ApiMatchesMatchIdMessagesRoute
   ApiMediaPhotosIdRoute: typeof ApiMediaPhotosIdRoute
   ApiMediaPreviewsIdRoute: typeof ApiMediaPreviewsIdRoute
 }
@@ -414,6 +428,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiStyleResetRouteImport
       parentRoute: typeof ApiStyleRoute
     }
+    '/api/matches/$matchId/messages': {
+      id: '/api/matches/$matchId/messages'
+      path: '/api/matches/$matchId/messages'
+      fullPath: '/api/matches/$matchId/messages'
+      preLoaderRoute: typeof ApiMatchesMatchIdMessagesRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/media/photos/$id': {
       id: '/api/media/photos/$id'
       path: '/api/media/photos/$id'
@@ -474,6 +495,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiAuthLogoutRoute: ApiAuthLogoutRoute,
   ApiAuthSessionRoute: ApiAuthSessionRoute,
   ApiJobsIdRoute: ApiJobsIdRoute,
+  ApiMatchesMatchIdMessagesRoute: ApiMatchesMatchIdMessagesRoute,
   ApiMediaPhotosIdRoute: ApiMediaPhotosIdRoute,
   ApiMediaPreviewsIdRoute: ApiMediaPreviewsIdRoute,
 }

@@ -1,5 +1,6 @@
 import "dotenv/config";
 import { migrateAndSeed } from "../db/migrate";
+import { registerChatHandler } from "./chat/reply";
 import { registerGenerationHandlers } from "./generation/handlers";
 import { startJobWorker } from "./jobs/worker";
 
@@ -22,6 +23,7 @@ async function prepareDatabase() {
     try {
       await migrateAndSeed(url);
       registerGenerationHandlers();
+      registerChatHandler();
       startJobWorker();
       console.log("База готова.");
       return;
