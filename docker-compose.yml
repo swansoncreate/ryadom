@@ -1,6 +1,23 @@
 name: ryadom
 
 services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: ryadom
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Задайте POSTGRES_PASSWORD в .env}
+      POSTGRES_DB: ryadom
+    volumes:
+      - ryadom-pg:/var/lib/postgresql/data
+    ports:
+      - "5432:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ryadom -d ryadom"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    restart: unless-stopped
+
   app:
     build: .
     ports:
@@ -10,9 +27,15 @@ services:
     environment:
       PORT: "3000"
       HOST: "0.0.0.0"
+      DATABASE_URL: postgres://ryadom:${POSTGRES_PASSWORD}@postgres:5432/ryadom
+      DATA_DIR: /data
     volumes:
       - ryadom-data:/data
+    depends_on:
+      postgres:
+        condition: service_healthy
     restart: unless-stopped
 
 volumes:
+  ryadom-pg:
   ryadom-data:

@@ -21,6 +21,7 @@ RUN groupadd --gid 1001 ryadom \
     && mkdir -p /data \
     && chown ryadom:ryadom /data
 COPY --from=build --chown=ryadom:ryadom /app/.output ./.output
+COPY --from=build --chown=ryadom:ryadom /app/drizzle ./drizzle
 USER ryadom
 EXPOSE 3000
 HEALTHCHECK --interval=30s --timeout=5s --start-period=20s --retries=3 \
