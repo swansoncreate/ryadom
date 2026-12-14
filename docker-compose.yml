@@ -29,6 +29,8 @@ services:
       HOST: "0.0.0.0"
       DATABASE_URL: postgres://ryadom:${POSTGRES_PASSWORD}@postgres:5432/ryadom
       DATA_DIR: /data
+      GATEWAY_ORIGIN: ${GATEWAY_ORIGIN:-}
+      GATEWAY_RPC_KEY: ${GATEWAY_RPC_KEY:-}
     volumes:
       - ryadom-data:/data
     depends_on:

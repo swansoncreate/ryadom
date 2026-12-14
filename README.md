@@ -8,7 +8,7 @@
 - npm
 - Postgres 16
 - Для контейнера: Docker и Docker Compose
-- Ключ xAI. Без него генерация, решение о мэтче и чат отвечают ошибкой. Запасного ответа в приложении нет.
+- Адрес и ключ шлюза Shtora. Прямого ключа xAI у приложения нет: чат и фото идут только через шлюз.
 
 ## Переменные
 
@@ -22,7 +22,8 @@
 | `DATABASE_URL`      | Postgres для `npm run dev`, например `postgres://ryadom:пароль@127.0.0.1:5432/ryadom` |
 | `POSTGRES_PASSWORD` | Пароль базы в Docker Compose. Compose сам собирает адрес внутри сети                  |
 | `DATA_DIR`          | Каталог фото. Локально можно `./data`, в контейнере это `/data`                       |
-| `XAI_API_KEY`       | Ключ xAI                                                                              |
+| `GATEWAY_ORIGIN`    | Адрес публикации шлюза, без слэша в конце, например `https://….grok.example`          |
+| `GATEWAY_RPC_KEY`   | Значение заголовка `X-Shtora-Key`. То же, что `SHTORA_RPC_KEY` у шлюза                |
 | `XAI_CHAT_MODEL`    | Необязательно. По умолчанию `grok-4-1-fast-non-reasoning`                             |
 | `XAI_IMAGE_MODEL`   | Необязательно. По умолчанию `grok-imagine-image-2.0`                                  |
 | `PORT`, `HOST`      | Необязательно. По умолчанию `3000` и `0.0.0.0` в контейнере                           |
@@ -33,7 +34,7 @@
 cp .env.example .env
 ```
 
-Заполните `APP_PASSWORD`, `SESSION_SECRET` (любая строка от 16 символов), `POSTGRES_PASSWORD` и `XAI_API_KEY`.
+Заполните `APP_PASSWORD`, `SESSION_SECRET` (любая строка от 16 символов), `POSTGRES_PASSWORD`, `GATEWAY_ORIGIN` и `GATEWAY_RPC_KEY`.
 
 ```bash
 docker compose up --build
@@ -54,7 +55,7 @@ npm run db:migrate
 npm run dev
 ```
 
-Проверка живости: http://localhost:3000/api/health — `{"status":"ok"}`.
+Проверка живости: http://localhost:3000/api/health — `{"status":"ok","gateway":"ok"}`. `gateway` бывает `ok`, `nokey`, `unreachable` или `unauthorized`. Ключ в ответ не попадает.
 
 ```bash
 npm run typecheck
@@ -77,7 +78,8 @@ npm start
 ## Ограничения
 
 - Один пользователь. Регистрации нет.
-- Без `XAI_API_KEY` нет ни фото, ни решения о мэтче, ни ответа в чате.
+- Без рабочего шлюза (`GATEWAY_ORIGIN` и `GATEWAY_RPC_KEY`) нет ни фото, ни решения о мэтче, ни ответа в чате. Прямого вызова api.x.ai нет.
+- Если у шлюза кончились кредиты или ключ не принят, колода показывает эту ошибку и не ставит новые пакеты, пока не нажмёте «Повторить».
 - Первое открытие колоды ждёт генерацию. Фото 2 и 3 могут догружаться позже; если они не вышли, анкета всё равно остаётся с первым кадром.
 - Смена стиля не перерисовывает старые фото.
 - Тёмной темы нет.

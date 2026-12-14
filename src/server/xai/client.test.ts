@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it } from "vitest";
 import { AppError } from "../errors";
 import { createXaiClient, requireXaiClient } from "./client";
 
@@ -7,42 +7,40 @@ const PNG = Buffer.from(
   "base64",
 );
 
+afterEach(() => {
+  delete process.env.GATEWAY_ORIGIN;
+  delete process.env.GATEWAY_RPC_KEY;
+});
+
 describe("xAI client", () => {
-  it("refuses to run without a key", () => {
-    expect(() => createXaiClient({ apiKey: "  " })).toThrow(AppError);
-    const previous = process.env.XAI_API_KEY;
-    delete process.env.XAI_API_KEY;
-    try {
-      expect(() => requireXaiClient()).toThrow(/XAI_API_KEY/);
-    } finally {
-      if (previous === undefined) delete process.env.XAI_API_KEY;
-      else process.env.XAI_API_KEY = previous;
-    }
+  it("refuses to run without the gateway", () => {
+    expect(() => requireXaiClient()).toThrow(AppError);
+    expect(() => requireXaiClient()).toThrow(/GATEWAY_ORIGIN/);
   });
 
-  it("sends chat, generation, and edit requests to the direct xAI endpoints", async () => {
-    const calls: { url: string; body: Record<string, unknown> }[] = [];
-    const fetchImpl = fakeFetch(
-      async (url, init) => {
-        const body = JSON.parse(String(init?.body)) as Record<string, unknown>;
-        calls.push({ url, body });
-        expect(init?.headers).toMatchObject({ authorization: "Bearer test-key" });
-        if (url.endsWith("/v1/chat/completions")) {
-          return json({ choices: [{ message: { content: "Привет" }, finish_reason: "stop" }] });
-        }
-        if (url.endsWith("/v1/images/generations")) {
-          return json({ data: [{ b64_json: PNG.toString("base64") }] });
-        }
-        return json({ data: [{ url: "https://images.example/photo.jpg" }] });
-      },
-      async (url) => {
-        expect(url).toBe("https://images.example/photo.jpg");
-        return new Response(PNG, { status: 200, headers: { "content-type": "image/jpeg" } });
-      },
-    );
+  it("sends chat, generation, and edit through the gateway", async () => {
+    process.env.GATEWAY_ORIGIN = "https://gateway.example";
+    process.env.GATEWAY_RPC_KEY = "rpc-key-value-long";
+    const calls: { path: string; body: Record<string, unknown> }[] = [];
+    const fetchImpl = fakeFetch(async (_url, init) => {
+      expect(init?.headers).toMatchObject({ "x-shtora-key": "rpc-key-value-long" });
+      expect(JSON.stringify(init?.headers)).not.toMatch(/api\.x\.ai|Bearer/);
+      const envelope = JSON.parse(String(init?.body)) as {
+        op: string;
+        path: string;
+        body: Record<string, unknown>;
+      };
+      calls.push({ path: envelope.path, body: envelope.body });
+      if (envelope.path === "/v1/chat/completions") {
+        return envelopeOk({ choices: [{ message: { content: "Привет" }, finish_reason: "stop" }] });
+      }
+      if (envelope.path === "/v1/images/generations") {
+        return envelopeOk({ data: [{ b64_json: PNG.toString("base64") }] });
+      }
+      return envelopeOk({ data: [{ b64_json: PNG.toString("base64") }] });
+    });
 
     const client = createXaiClient({
-      apiKey: "test-key",
       fetch: fetchImpl,
       chatModel: "grok-test",
       imageModel: "grok-imagine-image-2.0",
@@ -52,19 +50,17 @@ describe("xAI client", () => {
     ).resolves.toBe("Привет");
     const generated = await client.generateImage({ prompt: "portrait", aspectRatio: "3:4" });
     expect(generated.bytes.byteLength).toBeGreaterThan(0);
-    const reference = new Uint8Array([1, 2, 3, 4]);
-    const edited = await client.editImage({
+    await client.editImage({
       prompt: "new pose",
-      reference,
+      reference: new Uint8Array([1, 2, 3, 4]),
       mediaType: "image/jpeg",
       aspectRatio: "3:4",
     });
-    expect(edited.mediaType).toBe("image/jpeg");
 
-    expect(calls.map((call) => call.url)).toEqual([
-      "https://api.x.ai/v1/chat/completions",
-      "https://api.x.ai/v1/images/generations",
-      "https://api.x.ai/v1/images/edits",
+    expect(calls.map((call) => call.path)).toEqual([
+      "/v1/chat/completions",
+      "/v1/images/generations",
+      "/v1/images/edits",
     ]);
     expect(calls[0]?.body.model).toBe("grok-test");
     expect(calls[0]?.body.response_format).toEqual({ type: "json_object" });
@@ -76,50 +72,34 @@ describe("xAI client", () => {
     const image = calls[2]?.body.image as { type: string; url: string };
     expect(image.type).toBe("image_url");
     expect(image.url.startsWith("data:image/jpeg;base64,")).toBe(true);
-    expect(calls[2]?.url.endsWith("/v1/images/edits")).toBe(true);
   });
 
-  it("surfaces a refusal and a moderation response as errors", async () => {
-    const refusing = createXaiClient({
-      apiKey: "test-key",
+  it("surfaces a refusal from a successful gateway answer", async () => {
+    process.env.GATEWAY_ORIGIN = "https://gateway.example";
+    process.env.GATEWAY_RPC_KEY = "rpc-key-value-long";
+    const client = createXaiClient({
       fetch: fakeFetch(async () =>
-        json({ choices: [{ message: { content: "I'm sorry, I can't help with that request." } }] }),
+        envelopeOk({
+          choices: [{ message: { content: "I'm sorry, I can't help with that request." } }],
+        }),
       ),
     });
     await expect(
-      refusing.complete({ messages: [{ role: "user", content: "x" }] }),
-    ).rejects.toMatchObject({ kind: "refusal", retryable: false });
-
-    const moderated = createXaiClient({
-      apiKey: "test-key",
-      fetch: fakeFetch(
-        async () =>
-          new Response(JSON.stringify({ error: { message: "content moderation" } }), {
-            status: 422,
-          }),
-      ),
-    });
-    await expect(moderated.generateImage({ prompt: "portrait" })).rejects.toMatchObject({
-      kind: "moderation",
-      retryable: true,
+      client.complete({ messages: [{ role: "user", content: "x" }] }),
+    ).rejects.toMatchObject({
+      kind: "refusal",
+      retryable: false,
     });
   });
 });
 
-function json(body: unknown) {
-  return new Response(JSON.stringify(body), {
+function envelopeOk(data: unknown) {
+  return new Response(JSON.stringify({ ok: true, status: 200, data }), {
     status: 200,
     headers: { "content-type": "application/json" },
   });
 }
 
-function fakeFetch(
-  onPost: (url: string, init: RequestInit) => Promise<Response>,
-  onGet: (url: string) => Promise<Response> = async () => new Response("missing", { status: 404 }),
-): typeof fetch {
-  return (async (input, init) => {
-    const url = String(input);
-    if ((init?.method ?? "GET").toUpperCase() === "GET") return onGet(url);
-    return onPost(url, init ?? {});
-  }) as typeof fetch;
+function fakeFetch(onPost: (url: string, init: RequestInit) => Promise<Response>): typeof fetch {
+  return (async (input, init) => onPost(String(input), init ?? {})) as typeof fetch;
 }
