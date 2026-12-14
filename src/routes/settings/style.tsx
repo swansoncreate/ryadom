@@ -1,7 +1,7 @@
 import { createFileRoute, Link, redirect } from "@tanstack/react-router";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { readSession } from "@/server/auth/current";
-import { loadStylePage } from "@/server/style/load";
+import { loadStylePage, sampleStylePrompt } from "@/server/style/load";
 import { STYLE_PROMPT_LIMIT } from "@/domain/style";
 
 type Version = { id: string; text: string; isActive: boolean; isDefault: boolean };
@@ -23,6 +23,19 @@ function StylePage() {
   const [error, setError] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
   const [previews, setPreviews] = useState<Preview[]>([]);
+  const [sample, setSample] = useState(initial?.sample ?? { first: "", second: "" });
+
+  useEffect(() => {
+    let cancelled = false;
+    void sampleStylePrompt({ data: text })
+      .then((next) => {
+        if (!cancelled) setSample(next);
+      })
+      .catch(() => undefined);
+    return () => {
+      cancelled = true;
+    };
+  }, [text]);
 
   async function reload(nextText?: string) {
     const response = await fetch("/api/style");
@@ -123,12 +136,16 @@ function StylePage() {
         </Link>
         <h1 className="mt-3 text-[26px] font-semibold">Стиль фото</h1>
         <p className="mt-2 text-[15px] leading-relaxed text-muted">
-          Этот текст идёт первым в каждом кадре. Лучше писать по-английски: свет, зерно, ощущение
-          снимка. Одежду и место сервер добавляет сам. Лимит {STYLE_PROMPT_LIMIT} символов.
+          Шаблон всех трёх кадров. Вместо {"{person}"} сервер подставляет описание человека:
+          возраст, рост, телосложение, цвет и длину волос, глаза, внешность и одежду. Одна и та же
+          фраза идёт во все фото. Лимит {STYLE_PROMPT_LIMIT} символов.
         </p>
         <textarea
           value={text}
-          onChange={(event) => setText(event.target.value)}
+          onChange={(event) => {
+            setText(event.target.value);
+            setError(null);
+          }}
           maxLength={STYLE_PROMPT_LIMIT}
           rows={7}
           className="mt-5 w-full rounded-card border border-line-strong bg-surface p-4 text-[15px] leading-relaxed outline-none"
@@ -136,6 +153,20 @@ function StylePage() {
         <p className="mt-2 text-right text-sm text-muted">
           {text.length}/{STYLE_PROMPT_LIMIT}
         </p>
+        <section className="mt-6">
+          <h2 className="text-lg font-semibold">Готовый промпт</h2>
+          <p className="mt-2 text-sm leading-relaxed text-muted">
+            Пример для одной анкеты. Последняя строка про возраст и одежду добавляется сервером и из
+            шаблона не убирается. На втором и третьем фото впереди неё стоит короткая фраза, что это
+            тот же человек, что на первом кадре.
+          </p>
+          <p className="mt-4 text-sm font-semibold">Фото 1</p>
+          <p className="mt-1 rounded-card bg-surface p-4 text-sm leading-relaxed">{sample.first}</p>
+          <p className="mt-4 text-sm font-semibold">Фото 2 и 3</p>
+          <p className="mt-1 rounded-card bg-surface p-4 text-sm leading-relaxed">
+            {sample.second}
+          </p>
+        </section>
         {error ? (
           <p className="mt-3 text-sm text-accent" role="alert">
             {error}

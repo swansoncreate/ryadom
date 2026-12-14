@@ -96,8 +96,14 @@ describeDb("generation", () => {
       expect(photo.prompt.endsWith(SAFETY_SUFFIX)).toBe(true);
       expect(photo.prompt.split(SAFETY_SUFFIX)).toHaveLength(2);
     }
-    expect(photos.find((photo) => photo.position === 2)?.prompt).toContain("keep the same face");
-    expect(photos.some((photo) => photo.prompt.includes("full-length"))).toBe(true);
+    const identity = "Same person as the reference image: keep the face, skin tone and hair.";
+    const first = photos.find((photo) => photo.position === 1);
+    const second = photos.find((photo) => photo.position === 2);
+    const third = photos.find((photo) => photo.position === 3);
+    expect(first?.prompt).not.toContain(identity);
+    expect(second?.prompt).toContain(identity);
+    expect(third?.prompt).toBe(second?.prompt);
+    expect(second?.prompt.replace(` ${identity}`, "")).toBe(first?.prompt);
 
     const before = await getDb()
       .select({ id: characters.id })
@@ -105,7 +111,7 @@ describeDb("generation", () => {
       .where(eq(characters.filterKey, key));
     const preview = await enqueueJob({
       kind: "preview",
-      payload: { text: "Candid smartphone photo, natural daylight, realistic skin." },
+      payload: { text: "Candid smartphone photo of {person}, natural daylight, realistic skin." },
       maxAttempts: 1,
     });
     if (!("id" in preview)) throw new Error("preview was not queued");
@@ -121,8 +127,12 @@ describeDb("generation", () => {
 
 describe("style validation", () => {
   it("rejects a style that is too long or contains a banned word", () => {
-    expect(() => validateStyleText("a sexy studio portrait")).toThrow(/недопустимое/);
-    expect(() => validateStyleText("x".repeat(801))).toThrow(/800/);
-    expect(validateStyleText("  Candid daylight.  ")).toBe("Candid daylight.");
+    expect(() => validateStyleText("a sexy studio portrait of {person}")).toThrow(/недопустимое/);
+    expect(() => validateStyleText(`${"x".repeat(801)} {person}`)).toThrow(/800/);
+    expect(() => validateStyleText("Candid daylight.")).toThrow(/\{person\}/);
+    expect(() => validateStyleText("A photo of {person} and {person}.")).toThrow(/ровно один/);
+    expect(validateStyleText("  Candid daylight of {person}.  ")).toBe(
+      "Candid daylight of {person}.",
+    );
   });
 });

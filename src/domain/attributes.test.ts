@@ -14,7 +14,7 @@ import {
   LOOKS,
   TRAITS,
 } from "./attributes";
-import { DEFAULT_STYLE_PROMPT, STYLE_PROMPT_LIMIT } from "./style";
+import { DEFAULT_STYLE_PROMPT, STYLE_PROMPT_LIMIT, personPlaceholderCount } from "./style";
 
 const catalogs = [
   BODY_TYPES,
@@ -46,5 +46,6 @@ describe("attribute catalog", () => {
     expect(HEIGHT_MIN).toBeLessThan(HEIGHT_MAX);
     expect(DEFAULT_STYLE_PROMPT.length).toBeGreaterThan(0);
     expect(DEFAULT_STYLE_PROMPT.length).toBeLessThanOrEqual(STYLE_PROMPT_LIMIT);
+    expect(personPlaceholderCount(DEFAULT_STYLE_PROMPT)).toBe(1);
   });
 });

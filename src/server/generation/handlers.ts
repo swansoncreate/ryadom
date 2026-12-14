@@ -3,7 +3,7 @@ import { getDb } from "../../db/client";
 import { characterPhotos, characters, generationJobs, stylePreviews } from "../../db/schema";
 import { CITIES, LOOKS, labelOf, type ClothingStyle } from "../../domain/attributes";
 import { filterKey, normalizeFilters } from "../../domain/filters";
-import { composePhotoPrompt, outfitFor, poseFor, sceneFor } from "../../domain/photo-prompt";
+import { composePhotoPrompt, outfitFor } from "../../domain/photo-prompt";
 import { parseProfile, profilePrompt } from "../../domain/profile-text";
 import { SAFETY_SUFFIX } from "../../domain/safety";
 import { appearanceHash, sampleUnique, type SampledAttributes } from "../../domain/sampler";
@@ -150,14 +150,12 @@ async function runPhoto(job: JobRecord) {
   if (!character) throw new AppError("Анкета не найдена.", { status: 404, retryable: false });
   const style = await activeStyle();
   const attributes = toAttributes(character);
-  const outfit = outfitFor(attributes.clothingStyle, character.seed + position);
+  const outfit = outfitFor(attributes.clothingStyle, character.seed);
   const prompt = composePhotoPrompt({
     style: style.text,
     position: position as 1 | 2 | 3,
     attributes,
     outfit,
-    scene: sceneFor(position as 1 | 2 | 3, character.seed),
-    pose: poseFor(position as 1 | 2 | 3, character.seed),
   });
   if (
     !prompt.endsWith(SAFETY_SUFFIX) ||
@@ -215,15 +213,13 @@ async function runPhoto(job: JobRecord) {
 
 async function runPreview(job: JobRecord) {
   const text = validateStyleText(stringField(job.payload, "text"));
-  const outfit = outfitFor("casual", 1);
+  const outfit = outfitFor(PREVIEW_ATTRIBUTES.clothingStyle, 1);
   const prompts = [1, 2].map((position) =>
     composePhotoPrompt({
       style: text,
       position: position as 1 | 2,
       attributes: PREVIEW_ATTRIBUTES,
       outfit,
-      scene: sceneFor(position as 1 | 2, 1),
-      pose: poseFor(position as 1 | 2, 1),
     }),
   );
   const client = getXaiClient();

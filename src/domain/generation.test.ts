@@ -1,9 +1,16 @@
 import { describe, expect, it } from "vitest";
 import { filterKey, normalizeFilters } from "./filters";
-import { composePhotoPrompt } from "./photo-prompt";
+import {
+  IDENTITY_LINE,
+  SAMPLE_ATTRIBUTES,
+  composePhotoPrompt,
+  outfitFor,
+  personDescription,
+} from "./photo-prompt";
 import { parseProfile } from "./profile-text";
 import { SAFETY_SUFFIX, findBanned, withoutSafetySuffix } from "./safety";
 import { appearanceHash, sampleAttributes } from "./sampler";
+import { DEFAULT_STYLE_PROMPT } from "./style";
 
 const attributes = {
   age: 27,
@@ -43,48 +50,63 @@ describe("filters and sampling", () => {
 });
 
 describe("photo prompt", () => {
-  it("puts the style first, the safety line once at the end, and the face line only on later photos", () => {
-    const style = `Candid smartphone photo. ${SAFETY_SUFFIX}`;
+  const outfit = outfitFor(SAMPLE_ATTRIBUTES.clothingStyle, 1);
+  const person = personDescription(SAMPLE_ATTRIBUTES, outfit);
+
+  it("replaces {person} once and keeps the same text for every photo", () => {
     const first = composePhotoPrompt({
-      style,
+      style: `${DEFAULT_STYLE_PROMPT} ${SAFETY_SUFFIX}`,
       position: 1,
-      attributes,
-      outfit: "casual, cream knit sweater and blue jeans",
-      scene: "a cozy city cafe by the window, afternoon",
-      pose: "waist-up portrait, relaxed natural smile, looking at the camera",
+      attributes: SAMPLE_ATTRIBUTES,
+      outfit,
     });
-    expect(first.startsWith("Candid smartphone photo.")).toBe(true);
+    const second = composePhotoPrompt({
+      style: DEFAULT_STYLE_PROMPT,
+      position: 2,
+      attributes: SAMPLE_ATTRIBUTES,
+      outfit,
+    });
+    const third = composePhotoPrompt({
+      style: DEFAULT_STYLE_PROMPT,
+      position: 3,
+      attributes: SAMPLE_ATTRIBUTES,
+      outfit,
+    });
+    expect(person).toBe(
+      "a 23-year-old woman, about 183 cm tall, slim build, long brown hair, hazel eyes, appearance from the Caucasus region, wearing a denim jacket and wide trousers",
+    );
+    expect(first).toBe(
+      `A vertical, candid, raw full body mirror selfie of ${person}, shot on a phone, natural light, grain and imperfections, not studio, not CGI. ${SAFETY_SUFFIX}`,
+    );
     expect(first.endsWith(SAFETY_SUFFIX)).toBe(true);
     expect(first.split(SAFETY_SUFFIX)).toHaveLength(2);
-    expect(first).toContain("A 27-year-old woman.");
-    expect(first).not.toContain("keep the same face");
-
-    const second = composePhotoPrompt({
-      style,
-      position: 2,
-      attributes,
-      outfit: "casual, cream knit sweater and blue jeans",
-      scene: "a city sidewalk",
-      pose: "full-length framing",
-    });
-    expect(second).toContain("keep the same face, skin tone and hair.");
-    expect(second.split(SAFETY_SUFFIX)).toHaveLength(2);
+    expect(first).not.toContain(IDENTITY_LINE);
+    expect(first).not.toContain("Scene:");
+    expect(first).not.toContain("Pose/framing:");
+    expect(second).toBe(first.replace(` ${SAFETY_SUFFIX}`, ` ${IDENTITY_LINE} ${SAFETY_SUFFIX}`));
+    expect(third).toBe(second);
   });
 
-  it("drops the scene before the style or the safety line when the prompt is too long", () => {
-    const style = "Soft daylight. ".repeat(40).trim();
-    const scene = "UNIQUE_SCENE ".repeat(200);
-    const prompt = composePhotoPrompt({
-      style,
+  it("follows an older style that has no {person} with the same description", () => {
+    const legacy = "Candid smartphone photo, natural daylight, everyday city.";
+    const first = composePhotoPrompt({
+      style: legacy,
       position: 1,
-      attributes,
-      outfit: "casual, cream knit sweater and blue jeans",
-      scene,
-      pose: "waist-up portrait",
+      attributes: SAMPLE_ATTRIBUTES,
+      outfit,
     });
-    expect(prompt.startsWith("Soft daylight.")).toBe(true);
-    expect(prompt.endsWith(SAFETY_SUFFIX)).toBe(true);
-    expect(prompt).not.toContain("UNIQUE_SCENE");
+    const second = composePhotoPrompt({
+      style: legacy,
+      position: 2,
+      attributes,
+      outfit: outfitFor(attributes.clothingStyle, 4),
+    });
+    expect(first.startsWith(`${legacy} ${person}`)).toBe(true);
+    expect(first.endsWith(SAFETY_SUFFIX)).toBe(true);
+    expect(first).not.toContain("{person}");
+    expect(second).toContain(IDENTITY_LINE);
+    expect(second).toContain("a 27-year-old woman");
+    expect(second.endsWith(SAFETY_SUFFIX)).toBe(true);
   });
 });
 
