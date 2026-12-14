@@ -16,6 +16,7 @@ import { Route as ProfileRouteImport } from './routes/profile'
 import { Route as ApiDeckRouteImport } from './routes/api/deck'
 import { Route as ApiFiltersRouteImport } from './routes/api/filters'
 import { Route as ApiHealthRouteImport } from './routes/api/health'
+import { Route as ApiProfileRouteImport } from './routes/api/profile'
 import { Route as ApiStyleRouteImport } from './routes/api/style'
 import { Route as ApiSwipesRouteImport } from './routes/api/swipes'
 import { Route as MessagesMatchIdRouteImport } from './routes/messages/$matchId'
@@ -64,6 +65,11 @@ const ApiFiltersRoute = ApiFiltersRouteImport.update({
 const ApiHealthRoute = ApiHealthRouteImport.update({
   id: '/api/health',
   path: '/api/health',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiProfileRoute = ApiProfileRouteImport.update({
+  id: '/api/profile',
+  path: '/api/profile',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ApiStyleRoute = ApiStyleRouteImport.update({
@@ -146,6 +152,7 @@ export interface FileRoutesByFullPath {
   '/api/deck': typeof ApiDeckRoute
   '/api/filters': typeof ApiFiltersRoute
   '/api/health': typeof ApiHealthRoute
+  '/api/profile': typeof ApiProfileRoute
   '/api/style': typeof ApiStyleRouteWithChildren
   '/api/swipes': typeof ApiSwipesRoute
   '/messages/$matchId': typeof MessagesMatchIdRoute
@@ -169,6 +176,7 @@ export interface FileRoutesByTo {
   '/api/deck': typeof ApiDeckRoute
   '/api/filters': typeof ApiFiltersRoute
   '/api/health': typeof ApiHealthRoute
+  '/api/profile': typeof ApiProfileRoute
   '/api/style': typeof ApiStyleRouteWithChildren
   '/api/swipes': typeof ApiSwipesRoute
   '/messages/$matchId': typeof MessagesMatchIdRoute
@@ -193,6 +201,7 @@ export interface FileRoutesById {
   '/api/deck': typeof ApiDeckRoute
   '/api/filters': typeof ApiFiltersRoute
   '/api/health': typeof ApiHealthRoute
+  '/api/profile': typeof ApiProfileRoute
   '/api/style': typeof ApiStyleRouteWithChildren
   '/api/swipes': typeof ApiSwipesRoute
   '/messages/$matchId': typeof MessagesMatchIdRoute
@@ -218,6 +227,7 @@ export interface FileRouteTypes {
     | '/api/deck'
     | '/api/filters'
     | '/api/health'
+    | '/api/profile'
     | '/api/style'
     | '/api/swipes'
     | '/messages/$matchId'
@@ -241,6 +251,7 @@ export interface FileRouteTypes {
     | '/api/deck'
     | '/api/filters'
     | '/api/health'
+    | '/api/profile'
     | '/api/style'
     | '/api/swipes'
     | '/messages/$matchId'
@@ -264,6 +275,7 @@ export interface FileRouteTypes {
     | '/api/deck'
     | '/api/filters'
     | '/api/health'
+    | '/api/profile'
     | '/api/style'
     | '/api/swipes'
     | '/messages/$matchId'
@@ -288,6 +300,7 @@ export interface RootRouteChildren {
   ApiDeckRoute: typeof ApiDeckRoute
   ApiFiltersRoute: typeof ApiFiltersRoute
   ApiHealthRoute: typeof ApiHealthRoute
+  ApiProfileRoute: typeof ApiProfileRoute
   ApiStyleRoute: typeof ApiStyleRouteWithChildren
   ApiSwipesRoute: typeof ApiSwipesRoute
   SettingsStyleRoute: typeof SettingsStyleRoute
@@ -349,6 +362,13 @@ declare module '@tanstack/react-router' {
       path: '/api/health'
       fullPath: '/api/health'
       preLoaderRoute: typeof ApiHealthRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/profile': {
+      id: '/api/profile'
+      path: '/api/profile'
+      fullPath: '/api/profile'
+      preLoaderRoute: typeof ApiProfileRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/style': {
@@ -488,6 +508,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiDeckRoute: ApiDeckRoute,
   ApiFiltersRoute: ApiFiltersRoute,
   ApiHealthRoute: ApiHealthRoute,
+  ApiProfileRoute: ApiProfileRoute,
   ApiStyleRoute: ApiStyleRouteWithChildren,
   ApiSwipesRoute: ApiSwipesRoute,
   SettingsStyleRoute: SettingsStyleRoute,

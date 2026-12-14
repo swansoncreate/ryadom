@@ -25,6 +25,11 @@ export function Deck({ initial }: { initial: DeckState }) {
   const [match, setMatch] = useState<{ id: string; name: string; photoUrl?: string } | null>(null);
   const [origin, setOrigin] = useState<number | null>(null);
   const card = cards[index];
+  const [reduceMotion] = useState(
+    () =>
+      typeof window !== "undefined" &&
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches,
+  );
 
   const swipeRef = useRef(swipe);
   useEffect(() => {
@@ -147,8 +152,8 @@ export function Deck({ initial }: { initial: DeckState }) {
       <article
         className="touch-none overflow-hidden rounded-card bg-surface shadow-card"
         style={{
-          transform: `translateX(${offset}px) rotate(${rotate}deg)`,
-          transition: dragging ? "none" : "transform 220ms ease",
+          transform: reduceMotion ? undefined : `translateX(${offset}px) rotate(${rotate}deg)`,
+          transition: reduceMotion || dragging ? "none" : "transform 220ms ease",
         }}
         onPointerDown={(event) => {
           setDragging(true);
