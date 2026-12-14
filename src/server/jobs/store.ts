@@ -1,5 +1,6 @@
 import { and, eq, lte } from "drizzle-orm";
 import { getDb } from "../../db/client";
+import type { PostgresJsDatabase } from "drizzle-orm/postgres-js";
 import { generationJobs } from "../../db/schema";
 import type { JobKind } from "../../domain/attributes";
 import { AppError, isAppError } from "../errors";
@@ -15,15 +16,20 @@ export type JobRecord = {
 
 const STALE_MS = 4 * 60 * 1000;
 
-export async function enqueueJob(input: {
-  kind: JobKind;
-  payload?: unknown;
-  filterKey?: string | null;
-  maxAttempts?: number;
-  runAfter?: Date;
-}): Promise<{ id: string } | { duplicate: true }> {
+type Database = PostgresJsDatabase;
+
+export async function enqueueJob(
+  input: {
+    kind: JobKind;
+    payload?: unknown;
+    filterKey?: string | null;
+    maxAttempts?: number;
+    runAfter?: Date;
+  },
+  db: Pick<Database, "insert"> = getDb(),
+): Promise<{ id: string } | { duplicate: true }> {
   try {
-    const [row] = await getDb()
+    const [row] = await db
       .insert(generationJobs)
       .values({
         kind: input.kind,

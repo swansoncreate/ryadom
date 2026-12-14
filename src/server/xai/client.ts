@@ -34,6 +34,17 @@ export type XaiClientOptions = {
   fetch?: typeof fetch;
 };
 
+let testClient: XaiClient | null = null;
+
+/** Tests inject a double here. Production leaves it empty and uses the real key. */
+export function setXaiClientForTests(client: XaiClient | null) {
+  testClient = client;
+}
+
+export function getXaiClient(): XaiClient {
+  return testClient ?? requireXaiClient();
+}
+
 export function createXaiClient(options: XaiClientOptions): XaiClient {
   const apiKey = options.apiKey.trim();
   if (!apiKey) throw new AppError(MISSING_KEY, { status: 503, retryable: false, kind: "config" });

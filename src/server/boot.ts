@@ -1,5 +1,6 @@
 import "dotenv/config";
 import { migrateAndSeed } from "../db/migrate";
+import { registerGenerationHandlers } from "./generation/handlers";
 import { startJobWorker } from "./jobs/worker";
 
 let started = false;
@@ -20,6 +21,7 @@ async function prepareDatabase() {
   for (let attempt = 1; attempt <= 30; attempt += 1) {
     try {
       await migrateAndSeed(url);
+      registerGenerationHandlers();
       startJobWorker();
       console.log("База готова.");
       return;

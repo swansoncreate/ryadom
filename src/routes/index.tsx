@@ -1,4 +1,4 @@
-import { createFileRoute, redirect } from "@tanstack/react-router";
+import { createFileRoute, Link, redirect } from "@tanstack/react-router";
 import { useState } from "react";
 import { readSession } from "@/server/auth/current";
 
@@ -28,6 +28,12 @@ function HomePage() {
         <p className="mt-3 text-[15px] leading-relaxed text-muted">
           Вы вошли. Колода анкет появится следующим шагом.
         </p>
+        <Link
+          to="/settings/style"
+          className="mt-6 inline-flex h-12 items-center rounded-control bg-accent px-5 text-[15px] font-semibold text-on-accent"
+        >
+          Стиль фото
+        </Link>
         <button
           type="button"
           onClick={() => void logout()}
