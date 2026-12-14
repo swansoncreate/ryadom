@@ -18,6 +18,7 @@ export function Deck({ initial }: { initial: DeckState }) {
   const cards = state.cards;
   const [index, setIndex] = useState(0);
   const [photo, setPhoto] = useState(0);
+  const [photoBroken, setPhotoBroken] = useState(false);
   const [dragX, setDragX] = useState(0);
   const [dragging, setDragging] = useState(false);
   const [leaving, setLeaving] = useState<null | "pass" | "like">(null);
@@ -51,6 +52,7 @@ export function Deck({ initial }: { initial: DeckState }) {
     setState(body);
     setIndex(0);
     setPhoto(0);
+    setPhotoBroken(false);
     setFiltersOpen(false);
   }
 
@@ -83,6 +85,7 @@ export function Deck({ initial }: { initial: DeckState }) {
     window.setTimeout(() => {
       setIndex((value) => value + 1);
       setPhoto(0);
+      setPhotoBroken(false);
       setDragX(0);
       setLeaving(null);
     }, 220);
@@ -170,17 +173,19 @@ export function Deck({ initial }: { initial: DeckState }) {
           setOrigin(null);
           if (moved > 90) void swipe("like");
           else if (moved < -90) void swipe("pass");
-          else if (Math.abs(moved) < 8 && card.photos.length > 1)
+          else if (Math.abs(moved) < 8 && card.photos.length > 1) {
             setPhoto((value) => (value + 1) % card.photos.length);
-          else setDragX(0);
+            setPhotoBroken(false);
+          } else setDragX(0);
         }}
       >
         <div className="relative">
-          {card.photos[photo] ? (
+          {card.photos[photo] && !photoBroken ? (
             <img
               src={card.photos[photo].url}
               alt={`${card.name}, фото ${photo + 1}`}
               className="aspect-[3/4] w-full object-cover"
+              onError={() => setPhotoBroken(true)}
             />
           ) : (
             <div className="aspect-[3/4] w-full bg-fill" />
@@ -263,6 +268,7 @@ export function Deck({ initial }: { initial: DeckState }) {
             setMatch(null);
             setIndex((value) => value + 1);
             setPhoto(0);
+            setPhotoBroken(false);
           }}
         />
       ) : null}
