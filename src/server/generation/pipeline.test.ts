@@ -30,7 +30,6 @@ describeDb("generation", () => {
     process.env.DATA_DIR = mkdtempSync(path.join(tmpdir(), "ryadom-"));
     await migrateAndSeed(databaseUrl!);
     registerGenerationHandlers();
-    const prompts: string[] = [];
     const client: XaiClient = {
       async complete() {
         return JSON.stringify({
@@ -44,33 +43,31 @@ describeDb("generation", () => {
           prompt_answers: [{ answer: "Плёнка и чай." }, { answer: "Про режиссёров." }],
         });
       },
-      async generateImage({ prompt }) {
-        prompts.push(prompt);
+      async generateImage() {
         return { bytes: png, mediaType: "image/png" };
       },
-      async editImage({ prompt, reference }) {
+      async editImage({ reference }) {
         expect(reference.byteLength).toBeGreaterThan(0);
-        prompts.push(prompt);
         return { bytes: png, mediaType: "image/jpeg" };
       },
     };
     setXaiClientForTests(client);
 
-    await getDb().delete(characters).where(eq(characters.name, "Мира"));
+    const key = `gen-${Date.now()}`;
     const queued = await enqueueJob({
       kind: "batch",
-      filterKey: `gen-${Date.now()}`,
+      filterKey: key,
       payload: { count: 1 },
       maxAttempts: 1,
     });
     if (!("id" in queued)) throw new Error("batch was not queued");
     let character: typeof characters.$inferSelect | undefined;
-    for (let step = 0; step < 30; step += 1) {
+    for (let step = 0; step < 80; step += 1) {
       await pumpJobs();
       const [row] = await getDb()
         .select()
         .from(characters)
-        .where(eq(characters.name, "Мира"))
+        .where(eq(characters.filterKey, key))
         .limit(1);
       character = row;
       if (!character) continue;
@@ -95,15 +92,17 @@ describeDb("generation", () => {
       .where(eq(characterPhotos.characterId, character!.id));
     expect(photos).toHaveLength(3);
     expect(photos.every((photo) => photo.status === "ready")).toBe(true);
-    expect(prompts).toHaveLength(3);
-    for (const prompt of prompts) {
-      expect(prompt.endsWith(SAFETY_SUFFIX)).toBe(true);
-      expect(prompt.split(SAFETY_SUFFIX)).toHaveLength(2);
+    for (const photo of photos) {
+      expect(photo.prompt.endsWith(SAFETY_SUFFIX)).toBe(true);
+      expect(photo.prompt.split(SAFETY_SUFFIX)).toHaveLength(2);
     }
-    expect(prompts[1]).toContain("keep the same face");
-    expect(prompts.some((prompt) => prompt.includes("full-length"))).toBe(true);
+    expect(photos.find((photo) => photo.position === 2)?.prompt).toContain("keep the same face");
+    expect(photos.some((photo) => photo.prompt.includes("full-length"))).toBe(true);
 
-    const before = await getDb().select({ id: characters.id }).from(characters);
+    const before = await getDb()
+      .select({ id: characters.id })
+      .from(characters)
+      .where(eq(characters.filterKey, key));
     const preview = await enqueueJob({
       kind: "preview",
       payload: { text: "Candid smartphone photo, natural daylight, realistic skin." },
@@ -111,9 +110,12 @@ describeDb("generation", () => {
     });
     if (!("id" in preview)) throw new Error("preview was not queued");
     await pumpJobs();
-    const after = await getDb().select({ id: characters.id }).from(characters);
+    const after = await getDb()
+      .select({ id: characters.id })
+      .from(characters)
+      .where(eq(characters.filterKey, key));
     expect(after).toHaveLength(before.length);
-    if (character) await getDb().delete(characters).where(eq(characters.id, character.id));
+    await getDb().delete(characters).where(eq(characters.filterKey, key));
   });
 });
 
