@@ -17,6 +17,7 @@ export async function seed(db: Database) {
     .select({ id: stylePromptVersions.id })
     .from(stylePromptVersions)
     .limit(1);
+  // Saved versions stay as they are. A style with no {person} still composes: the description follows the text.
   if (existing.length > 0) return;
 
   await db.insert(stylePromptVersions).values({

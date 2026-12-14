@@ -1,7 +1,7 @@
 import { eq } from "drizzle-orm";
 import { getDb } from "../../db/client";
 import { stylePromptVersions } from "../../db/schema";
-import { STYLE_PROMPT_LIMIT } from "../../domain/style";
+import { PERSON_PLACEHOLDER, STYLE_PROMPT_LIMIT, personPlaceholderCount } from "../../domain/style";
 import { findBanned } from "../../domain/safety";
 import { AppError } from "../errors";
 
@@ -14,6 +14,12 @@ export function validateStyleText(text: unknown): string {
   }
   const banned = findBanned(trimmed);
   if (banned) throw new AppError(`В стиле есть недопустимое слово «${banned}».`, { status: 400 });
+  if (personPlaceholderCount(trimmed) !== 1) {
+    throw new AppError(
+      `В стиле должен быть ровно один ${PERSON_PLACEHOLDER}: вместо него подставится описание человека.`,
+      { status: 400 },
+    );
+  }
   return trimmed;
 }
 

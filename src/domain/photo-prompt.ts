@@ -8,9 +8,8 @@ import {
   type ClothingStyle,
 } from "./attributes";
 import { SAFETY_SUFFIX, withoutSafetySuffix } from "./safety";
+import { PERSON_PLACEHOLDER, personPlaceholderCount } from "./style";
 import type { SampledAttributes } from "./sampler";
-
-const PROMPT_LIMIT = 1800;
 
 const OUTFITS: Record<ClothingStyle, readonly string[]> = {
   casual: [
@@ -26,7 +25,7 @@ const OUTFITS: Record<ClothingStyle, readonly string[]> = {
   business: ["business, wool blazer and matching trousers", "business, knit top and a long skirt"],
   streetwear: [
     "streetwear, oversized jacket, t-shirt and loose jeans",
-    "streetwear, denim jacket and wide trousers",
+    "streetwear, a denim jacket and wide trousers",
   ],
   boho: ["boho, long printed dress and a light cardigan", "boho, loose blouse and a midi skirt"],
   minimal: [
@@ -40,98 +39,83 @@ const OUTFITS: Record<ClothingStyle, readonly string[]> = {
   elegant: ["elegant, long coat over a simple dress", "elegant, silk blouse and wide trousers"],
 };
 
-const SCENES: Record<1 | 2 | 3, readonly string[]> = {
-  1: [
-    "a cozy city cafe by the window, afternoon",
-    "a quiet bookstore aisle, warm indoor light",
-    "a tree-lined street, late afternoon",
-  ],
-  2: [
-    "a city sidewalk, full figure visible, soft daylight",
-    "a park path, full figure visible, overcast daylight",
-    "outside a museum entrance, full figure visible",
-  ],
-  3: [
-    "a kitchen table with a cup of coffee, morning",
-    "a bicycle parked beside her on a quiet street",
-    "a bench in a small city square, evening light",
-  ],
-};
+/** Appended to photos 2 and 3. Photo 1 is the reference those edits keep. */
+export const IDENTITY_LINE =
+  "Same person as the reference image: keep the face, skin tone and hair.";
 
-const POSES: Record<1 | 2 | 3, readonly string[]> = {
-  1: [
-    "waist-up portrait, relaxed natural smile, looking at the camera",
-    "waist-up portrait, calm expression, looking at the camera",
-  ],
-  2: [
-    "full-length framing, standing naturally, clothes and height visible, looking at the camera",
-    "full-length framing, walking slowly, clothes and height visible",
-  ],
-  3: [
-    "three-quarter view, seated, hands around a cup, looking slightly aside",
-    "standing at a slight angle, relaxed posture, looking at the camera",
-  ],
+/** Fixed character used by the style page to show the finished prompt. */
+export const SAMPLE_ATTRIBUTES: SampledAttributes = {
+  age: 23,
+  heightCm: 183,
+  bodyType: "slim",
+  hairColor: "brown",
+  hairLength: "long",
+  eyeColor: "hazel",
+  look: "caucasian_region",
+  clothingStyle: "streetwear",
+  city: "moscow",
 };
 
 export function outfitFor(style: ClothingStyle, seed: number): string {
   return OUTFITS[style][Math.abs(seed) % OUTFITS[style].length]!;
 }
 
-export function sceneFor(position: 1 | 2 | 3, seed: number): string {
-  return SCENES[position][Math.abs(seed) % SCENES[position].length]!;
+export function personDescription(attributes: SampledAttributes, outfit: string): string {
+  const color = promptOf(HAIR_COLORS, attributes.hairColor).replace(/ hair$/, "");
+  const length = promptOf(HAIR_LENGTHS, attributes.hairLength);
+  const comma = outfit.indexOf(",");
+  const clothes = (comma === -1 ? outfit : outfit.slice(comma + 1)).trim();
+  return [
+    `a ${attributes.age}-year-old woman`,
+    `about ${attributes.heightCm} cm tall`,
+    promptOf(BODY_TYPES, attributes.bodyType),
+    `${length} ${color} hair`,
+    promptOf(EYE_COLORS, attributes.eyeColor),
+    promptOf(LOOKS, attributes.look),
+    `wearing ${clothes}`,
+  ].join(", ");
 }
 
-export function poseFor(position: 1 | 2 | 3, seed: number): string {
-  return POSES[position][Math.abs(seed + position) % POSES[position].length]!;
-}
-
+/**
+ * One template for every photo. `{person}` is replaced when it appears once.
+ * An older style with no placeholder keeps working: the description follows the style text.
+ */
 export function composePhotoPrompt(input: {
   style: string;
   position: 1 | 2 | 3;
   attributes: SampledAttributes;
   outfit: string;
-  scene: string;
-  pose: string;
 }): string {
-  const style = withoutSafetySuffix(input.style);
-  const safety = SAFETY_SUFFIX;
-  if (input.position === 1) {
-    const appearance = appearanceSentence(input.attributes);
-    const required = [style, appearance, `Outfit: ${input.outfit}.`, safety];
-    return fit(required, [`Scene: ${input.scene}.`, `Pose/framing: ${input.pose}.`]);
-  }
-  const required = [
-    style,
-    "Same person.",
-    `Outfit: ${input.outfit}.`,
-    "The reference image is this person: keep the same face, skin tone and hair.",
-    safety,
-  ];
-  return fit(required, [`New scene: ${input.scene}.`, `Pose/framing: ${input.pose}.`]);
+  const person = personDescription(input.attributes, input.outfit);
+  const style = applyTemplate(withoutSafetySuffix(input.style), person);
+  const parts = [style];
+  if (input.position !== 1) parts.push(IDENTITY_LINE);
+  parts.push(SAFETY_SUFFIX);
+  return join(parts);
 }
 
-function appearanceSentence(attributes: SampledAttributes): string {
-  const color = promptOf(HAIR_COLORS, attributes.hairColor).replace(/ hair$/, "");
-  const length = promptOf(HAIR_LENGTHS, attributes.hairLength);
-  const hair = `${capitalize(length)} ${color} hair`;
-  return [
-    `A ${attributes.age}-year-old woman.`,
-    `About ${attributes.heightCm} cm tall, ${promptOf(BODY_TYPES, attributes.bodyType)}.`,
-    `${hair}, ${promptOf(EYE_COLORS, attributes.eyeColor)}.`,
-    `${capitalize(promptOf(LOOKS, attributes.look))}.`,
-  ].join(" ");
+export function samplePhotoPrompts(style: string): { first: string; second: string } {
+  const outfit = outfitFor(SAMPLE_ATTRIBUTES.clothingStyle, 1);
+  return {
+    first: composePhotoPrompt({
+      style,
+      position: 1,
+      attributes: SAMPLE_ATTRIBUTES,
+      outfit,
+    }),
+    second: composePhotoPrompt({
+      style,
+      position: 2,
+      attributes: SAMPLE_ATTRIBUTES,
+      outfit,
+    }),
+  };
 }
 
-function fit(required: string[], optional: string[]): string {
-  const kept = [...optional];
-  while (
-    join([...required.slice(0, -1), ...kept, required[required.length - 1]!]).length >
-      PROMPT_LIMIT &&
-    kept.length > 0
-  ) {
-    kept.shift();
-  }
-  return join([...required.slice(0, -1), ...kept, required[required.length - 1]!]);
+function applyTemplate(style: string, person: string): string {
+  if (personPlaceholderCount(style) === 1) return style.replace(PERSON_PLACEHOLDER, person);
+  if (!style) return person;
+  return /[.!?]$/.test(style) ? `${style} ${person}` : `${style}, ${person}`;
 }
 
 function join(parts: string[]): string {
@@ -141,8 +125,4 @@ function join(parts: string[]): string {
     .join(" ")
     .replace(/\s+/g, " ")
     .trim();
-}
-
-function capitalize(text: string): string {
-  return text ? text.charAt(0).toUpperCase() + text.slice(1) : text;
 }
